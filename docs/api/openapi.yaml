@@ -1,0 +1,1541 @@
+openapi: 3.1.0
+info:
+  title: FlowDesk REST
+  version: 0.1.0
+  description: Bản nháp v0.1, chờ review. Thiết kế cho một tổ chức mô phỏng. Ví dụ độc lập theo demo-v1, dùng
+    UTC, thời lượng theo giây, ngưỡng theo giờ, tỷ lệ theo phần trăm, deltaPp là điểm phần trăm mới trừ cũ.
+    POST nghiệp vụ kiểm tra quyền rồi đối chiếu khóa theo phiên đăng nhập và đường dẫn. Trùng nội dung trả
+    kết quả đã lưu, đang xử lý hoặc khác nội dung trả 409. Dùng khóa mới cho ý định mới. Không phát lại dữ
+    liệu phiên cũ sau Reset, ngoại trừ phản hồi lệnh Reset đã lưu. Lỗi 503 của Copilot không tự thử lại. Mã
+    lần chạy cũ trả 409. Mã tài nguyên chưa có trong lần chạy hiện hành trả 404. Các trường thời gian dùng
+    múi giờ UTC. Các truy vấn trang đầu bỏ cursor.
+servers:
+- url: /api/v1
+security:
+- sessionCookie: []
+paths:
+  /session:
+    post:
+      operationId: login
+      description: Đăng nhập công khai bằng tài khoản mẫu. Tạo phiên và trả cookie. Đăng nhập lại tạo phiên
+        mới. Thông tin minh họa không dùng để đăng nhập thật.
+      parameters: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+              example:
+                role: Manager
+                runId: run-01
+                expiresAt: '2026-01-01T10:30:00Z'
+          headers:
+            Set-Cookie:
+              description: Phiên Manager trong 30 phút, Secure, HttpOnly, SameSite=Strict, Path=/
+              schema:
+                type: string
+                minLength: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: manager-demo
+              password: example-only
+    delete:
+      operationId: logout
+      description: Chỉ Manager. Thu hồi phiên và đóng socket. Gọi lại với cookie đã thu hồi trả 401.
+      parameters: []
+      responses:
+        '204':
+          description: Đã thu hồi phiên
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me:
+    get:
+      operationId: getMe
+      description: Chỉ Manager. Lấy vai trò, hạn đăng nhập và mã lần chạy hiện hành.
+      parameters: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+              example:
+                role: Manager
+                runId: run-01
+                expiresAt: '2026-01-01T10:30:00Z'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}:
+    get:
+      operationId: getRun
+      description: Chỉ Manager. Đọc phiên hiện hành. Phiên cũ trả 409.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+              example:
+                runId: run-01
+                datasetVersion: demo-v1
+                snapshotId: '101'
+                status: FINISHED
+                simulatedAt: '2026-01-01T09:00:00Z'
+                revision: 17
+                speed: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/commands:
+    post:
+      operationId: controlRun
+      description: Chỉ Manager. START từ READY hoặc PAUSED, PAUSE từ RUNNING, RESET tạo phiên READY mới từ
+        mọi trạng thái hiện hành. SPEED tùy chọn ở READY hoặc PAUSED. Sai trạng thái trả 409.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+              example:
+                runId: run-02
+                datasetVersion: demo-v1
+                snapshotId: '101'
+                status: READY
+                simulatedAt: '2026-01-01T00:00:00Z'
+                revision: 0
+                speed: 1
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Control'
+            example:
+              action: RESET
+  /runs/{runId}/dashboard:
+    get:
+      operationId: getDashboard
+      description: Chỉ Manager. Tồn, tỷ lệ P8 theo phòng và mã IT đang cảnh báo ở cùng revision. ratePct null
+        khi thiếu mẫu.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+              example:
+                run:
+                  runId: run-01
+                  datasetVersion: demo-v1
+                  snapshotId: '101'
+                  status: FINISHED
+                  simulatedAt: '2026-01-01T09:00:00Z'
+                  revision: 17
+                  speed: 1
+                cards:
+                - department: IT
+                  backlog: 1
+                  eligible: 5
+                  met: 4
+                  ratePct: 80
+                  sources:
+                  - SYNTHETIC
+                - department: HR
+                  backlog: 0
+                  eligible: 0
+                  met: 0
+                  ratePct: null
+                  sources: []
+                - department: ADMIN
+                  backlog: 0
+                  eligible: 0
+                  met: 0
+                  ratePct: null
+                  sources: []
+                alertTicketIds: []
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/tickets:
+    get:
+      operationId: listTickets
+      description: Chỉ Manager. Xếp theo ticketId tăng dần và áp dụng đồng thời các bộ lọc. Ví dụ là trang
+        đầu của IT, trạng thái RESOLVED. Cursor cũ trả 409.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - name: department
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Department'
+        example: IT
+        description: Mã phòng
+      - name: state
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/State'
+        example: RESOLVED
+        description: Trạng thái đã áp dụng
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPage'
+              example:
+                runId: run-01
+                revision: 17
+                items:
+                - ticketId: IT-001
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T02:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+                - ticketId: IT-002
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T04:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+                - ticketId: IT-003
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T06:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+                - ticketId: IT-004
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T08:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+                - ticketId: IT-005
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T09:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/tickets/{ticketId}:
+    get:
+      operationId: getTicket
+      description: Chỉ Manager. Đọc hồ sơ đã phát. Deadline dùng P8.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/ticketId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+              example:
+                runId: run-01
+                revision: 17
+                ticket:
+                  ticketId: IT-003
+                  source: SYNTHETIC
+                  department: IT
+                  state: RESOLVED
+                  openedAt: '2026-01-01T00:00:00Z'
+                  resolvedAt: '2026-01-01T06:00:00Z'
+                  deadlineAt: '2026-01-01T08:00:00Z'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/tickets/{ticketId}/events:
+    get:
+      operationId: listTicketEvents
+      description: Chỉ Manager. Lịch sử đã áp dụng theo seq tăng dần. Cursor cũ trả 409.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/ticketId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+              example:
+                runId: run-01
+                revision: 17
+                items:
+                - eventId: evt-003-1
+                  seq: 1
+                  occurredAt: '2026-01-01T00:00:00Z'
+                  state: OPEN
+                  sourceRef: demo-v1/IT-003/1
+                - eventId: evt-003-2
+                  seq: 2
+                  occurredAt: '2026-01-01T01:00:00Z'
+                  state: IN_PROGRESS
+                  sourceRef: demo-v1/IT-003/2
+                - eventId: evt-003-3
+                  seq: 3
+                  occurredAt: '2026-01-01T06:00:00Z'
+                  state: RESOLVED
+                  sourceRef: demo-v1/IT-003/3
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/tickets/{ticketId}/risk:
+    get:
+      operationId: getRisk
+      description: Chỉ Manager. Điểm P8 tại một giờ sau mở, cảnh báo khi score >= threshold và còn mở. Thiếu
+        điểm vẫn trả lý do.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/ticketId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Risk'
+              example:
+                status: UNAVAILABLE
+                runId: run-01
+                ticketId: IT-003
+                reason: SYNTHETIC
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/comparisons:
+    post:
+      operationId: comparePolicies
+      description: Chỉ Manager. Chấm toàn kỳ IT theo snapshot cố định, trả mọi dòng và mã đổi kết quả. Loại
+        unfinished và invalidTime. Mẫu rỗng trả NO_DATA.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+              example:
+                comparisonId: cmp-01
+                runId: run-01
+                datasetVersion: demo-v1
+                snapshotId: '101'
+                periodEnd: '2026-01-01T09:00:00Z'
+                policies:
+                  basePolicy: P8
+                  proposedPolicy: P4
+                baseHours: 8
+                proposedHours: 4
+                unfinished: 1
+                invalidTime: 0
+                rows:
+                - ticketId: IT-001
+                  durationSeconds: 7200
+                  before: MET
+                  after: MET
+                  reason: null
+                - ticketId: IT-002
+                  durationSeconds: 14400
+                  before: MET
+                  after: MET
+                  reason: null
+                - ticketId: IT-003
+                  durationSeconds: 21600
+                  before: MET
+                  after: LATE
+                  reason: null
+                - ticketId: IT-004
+                  durationSeconds: 28800
+                  before: MET
+                  after: LATE
+                  reason: null
+                - ticketId: IT-005
+                  durationSeconds: 32400
+                  before: LATE
+                  after: LATE
+                  reason: null
+                - ticketId: IT-006
+                  durationSeconds: null
+                  before: EXCLUDED
+                  after: EXCLUDED
+                  reason: unfinished
+                status: OK
+                eligible: 5
+                baseMet: 4
+                proposedMet: 2
+                basePct: 80
+                proposedPct: 40
+                deltaPp: -40
+                changed:
+                - IT-003
+                - IT-004
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pair'
+            example:
+              basePolicy: P8
+              proposedPolicy: P4
+  /runs/{runId}/comparisons/{comparisonId}:
+    get:
+      operationId: getComparison
+      description: Chỉ Manager. Đọc bản đã lưu thuộc lần chạy hiện hành, kể cả khi kho lịch sử tạm ngừng.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/comparisonId'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+              example:
+                comparisonId: cmp-01
+                runId: run-01
+                datasetVersion: demo-v1
+                snapshotId: '101'
+                periodEnd: '2026-01-01T09:00:00Z'
+                policies:
+                  basePolicy: P8
+                  proposedPolicy: P4
+                baseHours: 8
+                proposedHours: 4
+                unfinished: 1
+                invalidTime: 0
+                rows:
+                - ticketId: IT-001
+                  durationSeconds: 7200
+                  before: MET
+                  after: MET
+                  reason: null
+                - ticketId: IT-002
+                  durationSeconds: 14400
+                  before: MET
+                  after: MET
+                  reason: null
+                - ticketId: IT-003
+                  durationSeconds: 21600
+                  before: MET
+                  after: LATE
+                  reason: null
+                - ticketId: IT-004
+                  durationSeconds: 28800
+                  before: MET
+                  after: LATE
+                  reason: null
+                - ticketId: IT-005
+                  durationSeconds: 32400
+                  before: LATE
+                  after: LATE
+                  reason: null
+                - ticketId: IT-006
+                  durationSeconds: null
+                  before: EXCLUDED
+                  after: EXCLUDED
+                  reason: unfinished
+                status: OK
+                eligible: 5
+                baseMet: 4
+                proposedMet: 2
+                basePct: 80
+                proposedPct: 40
+                deltaPp: -40
+                changed:
+                - IT-003
+                - IT-004
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /runs/{runId}/copilot:
+    post:
+      operationId: askCopilot
+      description: Chỉ Manager. Chỉ một ngữ cảnh và tối đa một công cụ đọc. Từ chối lệnh ghi bằng REFUSED.
+        Sai quyền trả 403. Lỗi LLM trả 503. Tối đa 10 câu mỗi phút mỗi phiên.
+      parameters:
+      - $ref: '#/components/parameters/runId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Answer'
+              example:
+                status: ANSWERED
+                answer: IT-003 và IT-004 chuyển từ đạt sang trễ khi giảm từ 8 giờ xuống 4 giờ. Hai yêu cầu
+                  mất lần lượt 6 và 8 giờ.
+                evidence:
+                - tool: readComparison
+                  resourceId: cmp-01
+                  fields:
+                  - rows
+                  - changed
+                  - baseHours
+                  - proposedHours
+                traceId: trace-01
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Question'
+            example:
+              question: Yêu cầu nào đổi kết quả và vì sao?
+              comparisonId: cmp-01
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: flowdesk_session
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        pattern: ^[A-Za-z0-9_-]{1,80}$
+      example: command-01
+      description: Khóa mới cho mỗi ý định. Dùng lại khi gửi lại cùng nội dung.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 20
+      description: Số mục mỗi trang
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+      example: page-next
+      description: Giá trị nextCursor của trang trước, ràng buộc bộ lọc, runId và revision. Bỏ ở trang đầu.
+    runId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        pattern: ^[A-Za-z0-9_-]{1,80}$
+      example: run-01
+      description: Định danh trong phạm vi phiên được phép đọc
+    ticketId:
+      name: ticketId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        pattern: ^[A-Za-z0-9_-]{1,80}$
+      example: IT-003
+      description: Định danh trong phạm vi phiên được phép đọc
+    comparisonId:
+      name: comparisonId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        pattern: ^[A-Za-z0-9_-]{1,80}$
+      example: cmp-01
+      description: Định danh trong phạm vi phiên được phép đọc
+  schemas:
+    Department:
+      type: string
+      enum:
+      - IT
+      - HR
+      - ADMIN
+    Source:
+      type: string
+      enum:
+      - UCI
+      - SYNTHETIC
+    State:
+      type: string
+      enum:
+      - OPEN
+      - IN_PROGRESS
+      - RESOLVED
+      - CLOSED
+    Role:
+      type: string
+      enum:
+      - Employee
+      - Service Staff
+      - Manager
+      - Admin
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        traceId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+    Credentials:
+      type: object
+      required:
+      - username
+      - password
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+          format: password
+    Identity:
+      type: object
+      required:
+      - role
+      - runId
+      - expiresAt
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+        runId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        expiresAt:
+          type: string
+          format: date-time
+          description: UTC, RFC 3339
+    Run:
+      type: object
+      required:
+      - runId
+      - datasetVersion
+      - snapshotId
+      - status
+      - simulatedAt
+      - revision
+      - speed
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        datasetVersion:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        snapshotId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        status:
+          type: string
+          enum:
+          - READY
+          - RUNNING
+          - PAUSED
+          - FINISHED
+          - ERROR
+        simulatedAt:
+          type: string
+          format: date-time
+          description: UTC, RFC 3339
+        revision:
+          type: integer
+          minimum: 0
+        speed:
+          type: integer
+          enum:
+          - 1
+          - 4
+    Control:
+      oneOf:
+      - type: object
+        required:
+        - action
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - START
+            - PAUSE
+            - RESET
+      - type: object
+        required:
+        - action
+        - speed
+        additionalProperties: false
+        properties:
+          action:
+            const: SPEED
+          speed:
+            type: integer
+            enum:
+            - 1
+            - 4
+    Card:
+      type: object
+      required:
+      - department
+      - backlog
+      - eligible
+      - met
+      - ratePct
+      - sources
+      additionalProperties: false
+      properties:
+        department:
+          $ref: '#/components/schemas/Department'
+        backlog:
+          type: integer
+          minimum: 0
+        eligible:
+          type: integer
+          minimum: 0
+        met:
+          type: integer
+          minimum: 0
+        ratePct:
+          anyOf:
+          - type: number
+            minimum: 0
+            maximum: 100
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+    Dashboard:
+      type: object
+      required:
+      - run
+      - cards
+      - alertTicketIds
+      additionalProperties: false
+      properties:
+        run:
+          $ref: '#/components/schemas/Run'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        alertTicketIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+    Ticket:
+      type: object
+      required:
+      - ticketId
+      - source
+      - department
+      - state
+      - openedAt
+      - resolvedAt
+      - deadlineAt
+      additionalProperties: false
+      properties:
+        ticketId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        source:
+          $ref: '#/components/schemas/Source'
+        department:
+          $ref: '#/components/schemas/Department'
+        state:
+          $ref: '#/components/schemas/State'
+        openedAt:
+          type: string
+          format: date-time
+          description: UTC, RFC 3339
+        resolvedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: UTC, RFC 3339
+          - type: 'null'
+        deadlineAt:
+          type: string
+          format: date-time
+          description: UTC, RFC 3339
+    Detail:
+      type: object
+      required:
+      - runId
+      - revision
+      - ticket
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        revision:
+          type: integer
+          minimum: 0
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+    Event:
+      type: object
+      required:
+      - eventId
+      - seq
+      - occurredAt
+      - state
+      - sourceRef
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        seq:
+          type: integer
+          minimum: 1
+        occurredAt:
+          type: string
+          format: date-time
+          description: UTC, RFC 3339
+        state:
+          $ref: '#/components/schemas/State'
+        sourceRef:
+          type: string
+          minLength: 1
+    TicketPage:
+      type: object
+      required:
+      - runId
+      - revision
+      - items
+      - nextCursor
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        revision:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+    EventPage:
+      type: object
+      required:
+      - runId
+      - revision
+      - items
+      - nextCursor
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        revision:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+    Risk:
+      oneOf:
+      - type: object
+        required:
+        - status
+        - runId
+        - ticketId
+        - policyId
+        - scoredAt
+        - modelVersion
+        - score
+        - threshold
+        additionalProperties: false
+        properties:
+          status:
+            const: AVAILABLE
+          runId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          ticketId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          policyId:
+            const: P8
+          scoredAt:
+            type: string
+            format: date-time
+            description: UTC, RFC 3339
+          modelVersion:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          score:
+            type: number
+            minimum: 0
+            maximum: 1
+          threshold:
+            type: number
+            minimum: 0
+            maximum: 1
+      - type: object
+        required:
+        - status
+        - runId
+        - ticketId
+        - reason
+        additionalProperties: false
+        properties:
+          status:
+            const: UNAVAILABLE
+          runId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          ticketId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          reason:
+            type: string
+            enum:
+            - SYNTHETIC
+            - NOT_DUE
+            - MODEL_ERROR
+            - INELIGIBLE
+    Pair:
+      type: object
+      required:
+      - basePolicy
+      - proposedPolicy
+      additionalProperties: false
+      properties:
+        basePolicy:
+          const: P8
+        proposedPolicy:
+          const: P4
+    Row:
+      oneOf:
+      - type: object
+        required:
+        - ticketId
+        - durationSeconds
+        - before
+        - after
+        - reason
+        additionalProperties: false
+        properties:
+          ticketId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          durationSeconds:
+            type: integer
+            minimum: 0
+          before:
+            type: string
+            enum:
+            - MET
+            - LATE
+          after:
+            type: string
+            enum:
+            - MET
+            - LATE
+          reason:
+            const: null
+      - type: object
+        required:
+        - ticketId
+        - durationSeconds
+        - before
+        - after
+        - reason
+        additionalProperties: false
+        properties:
+          ticketId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          durationSeconds:
+            const: null
+          before:
+            const: EXCLUDED
+          after:
+            const: EXCLUDED
+          reason:
+            type: string
+            enum:
+            - unfinished
+            - invalidTime
+    Comparison:
+      oneOf:
+      - type: object
+        required:
+        - comparisonId
+        - runId
+        - datasetVersion
+        - snapshotId
+        - periodEnd
+        - policies
+        - baseHours
+        - proposedHours
+        - unfinished
+        - invalidTime
+        - rows
+        - status
+        - eligible
+        - baseMet
+        - proposedMet
+        - basePct
+        - proposedPct
+        - deltaPp
+        - changed
+        additionalProperties: false
+        properties:
+          comparisonId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          runId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          datasetVersion:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          snapshotId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          periodEnd:
+            type: string
+            format: date-time
+            description: UTC, RFC 3339
+          policies:
+            $ref: '#/components/schemas/Pair'
+          baseHours:
+            const: 8
+          proposedHours:
+            const: 4
+          unfinished:
+            type: integer
+            minimum: 0
+          invalidTime:
+            type: integer
+            minimum: 0
+          rows:
+            type: array
+            items:
+              $ref: '#/components/schemas/Row'
+          status:
+            const: OK
+          eligible:
+            type: integer
+            minimum: 1
+          baseMet:
+            type: integer
+            minimum: 0
+          proposedMet:
+            type: integer
+            minimum: 0
+          basePct:
+            type: number
+            minimum: 0
+            maximum: 100
+          proposedPct:
+            type: number
+            minimum: 0
+            maximum: 100
+          deltaPp:
+            type: number
+            minimum: -100
+            maximum: 0
+          changed:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              pattern: ^[A-Za-z0-9_-]{1,80}$
+      - type: object
+        required:
+        - comparisonId
+        - runId
+        - datasetVersion
+        - snapshotId
+        - periodEnd
+        - policies
+        - baseHours
+        - proposedHours
+        - unfinished
+        - invalidTime
+        - rows
+        - status
+        - eligible
+        - baseMet
+        - proposedMet
+        - basePct
+        - proposedPct
+        - deltaPp
+        - changed
+        additionalProperties: false
+        properties:
+          comparisonId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          runId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          datasetVersion:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          snapshotId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+          periodEnd:
+            type: string
+            format: date-time
+            description: UTC, RFC 3339
+          policies:
+            $ref: '#/components/schemas/Pair'
+          baseHours:
+            const: 8
+          proposedHours:
+            const: 4
+          unfinished:
+            type: integer
+            minimum: 0
+          invalidTime:
+            type: integer
+            minimum: 0
+          rows:
+            type: array
+            items:
+              $ref: '#/components/schemas/Row'
+          status:
+            const: NO_DATA
+          eligible:
+            const: 0
+          baseMet:
+            const: 0
+          proposedMet:
+            const: 0
+          basePct:
+            const: null
+          proposedPct:
+            const: null
+          deltaPp:
+            const: null
+          changed:
+            type: array
+            maxItems: 0
+    Question:
+      oneOf:
+      - type: object
+        required:
+        - question
+        - comparisonId
+        additionalProperties: false
+        properties:
+          question:
+            type: string
+            minLength: 1
+            maxLength: 500
+          comparisonId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+      - type: object
+        required:
+        - question
+        - ticketId
+        additionalProperties: false
+        properties:
+          question:
+            type: string
+            minLength: 1
+            maxLength: 500
+          ticketId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+    Evidence:
+      type: object
+      required:
+      - tool
+      - resourceId
+      - fields
+      additionalProperties: false
+      properties:
+        tool:
+          type: string
+          enum:
+          - readComparison
+          - readRisk
+        resourceId:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        fields:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    Answer:
+      oneOf:
+      - type: object
+        required:
+        - status
+        - answer
+        - evidence
+        - traceId
+        additionalProperties: false
+        properties:
+          status:
+            type: string
+            enum:
+            - ANSWERED
+            - NO_DATA
+          answer:
+            type: string
+            minLength: 1
+          evidence:
+            type: array
+            items:
+              $ref: '#/components/schemas/Evidence'
+            minItems: 1
+          traceId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+      - type: object
+        required:
+        - status
+        - answer
+        - evidence
+        - traceId
+        additionalProperties: false
+        properties:
+          status:
+            const: REFUSED
+          answer:
+            type: string
+            minLength: 1
+          evidence:
+            type: array
+            items:
+              $ref: '#/components/schemas/Evidence'
+            maxItems: 0
+          traceId:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+  responses:
+    E400:
+      description: Sai cú pháp hoặc thiếu tham số
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E400
+            message: Sai cú pháp hoặc thiếu tham số
+            traceId: trace-01
+    E401:
+      description: Sai thông tin hoặc phiên hết hạn
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E401
+            message: Sai thông tin hoặc phiên hết hạn
+            traceId: trace-01
+    E403:
+      description: Ngoài quyền hoặc sai Origin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E403
+            message: Ngoài quyền hoặc sai Origin
+            traceId: trace-01
+    E404:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E404
+            message: Không tìm thấy tài nguyên
+            traceId: trace-01
+    E409:
+      description: Sai trạng thái, phiên cũ, revision cũ hoặc khóa lặp xung đột
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E409
+            message: Sai trạng thái, phiên cũ, revision cũ hoặc khóa lặp xung đột
+            traceId: trace-01
+    E422:
+      description: Giá trị ngoài miền hoặc sai cặp chính sách
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E422
+            message: Giá trị ngoài miền hoặc sai cặp chính sách
+            traceId: trace-01
+    E429:
+      description: Vượt giới hạn câu hỏi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E429
+            message: Vượt giới hạn câu hỏi
+            traceId: trace-01
+    E503:
+      description: Dịch vụ phụ thuộc chưa sẵn sàng hoặc thiếu bằng chứng đã kiểm chứng
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: E503
+            message: Dịch vụ phụ thuộc chưa sẵn sàng hoặc thiếu bằng chứng đã kiểm chứng
+            traceId: trace-01
