@@ -1,18 +1,16 @@
-# Bảng fact và dimension
+# Fact và Dimension
 
-Trong mô hình phân tích, **fact** lưu phép đo hoặc sự kiện có thể tổng hợp; **dimension** mô tả góc nhìn như thời gian, phòng ban hoặc loại yêu cầu. Trước tiên phải chốt *grain*: một hàng fact đại diện chính xác cho điều gì.
+Fact lưu phép đo ở một grain rõ ràng; dimension mô tả góc nhìn. Ví dụ cửa hàng: một hàng FactSaleItem là một sản phẩm trong một đơn bán. Nó có quantity, unit_price, amount và các khóa tham chiếu ngày, cửa hàng, sản phẩm.
 
 ```mermaid
 erDiagram
-    DIM_DATE ||--o{ FACT_RESOLVED_REQUEST : date
-    DIM_DEPARTMENT ||--o{ FACT_RESOLVED_REQUEST : department
-    DIM_REQUEST_TYPE ||--o{ FACT_RESOLVED_REQUEST : type
+    DIM_DATE ||--o{ FACT_SALE_ITEM : date
+    DIM_STORE ||--o{ FACT_SALE_ITEM : store
+    DIM_PRODUCT ||--o{ FACT_SALE_ITEM : product
 ```
 
-Fact có thể chứa khóa đến các dimension, `elapsed_seconds` và cờ đạt theo một chính sách đã xác định. Dimension phòng lưu mã và tên để lọc, nhóm. Cần làm rõ một hàng cho mỗi yêu cầu hay mỗi lần so sánh chính sách: hai grain khác nhau không được trộn trong cùng phép đếm.
+Amount có thể cộng; unit_price không nên cộng tùy tiện. Đừng trộn một hàng mỗi đơn với một hàng mỗi sản phẩm trong cùng phép đếm. Dimension có thể lưu phiên bản theo thời gian nếu báo cáo cần tên hoặc phân loại tại thời điểm bán.
 
-## Lưu ý khi tính
+Hai nhóm có tỷ lệ giao đúng hẹn 1/1 và 1/9: tỷ lệ toàn bộ là 2/10 = 20%, không phải trung bình hai tỷ lệ. Giữ tử và mẫu để tổng hợp đúng. Mẫu bằng 0 phải có chính sách không có dữ liệu.
 
-Tổng thời lượng cộng được, nhưng tỷ lệ đạt không nên cộng trung bình tùy tiện. Hãy tính `số đạt / số đủ điều kiện` từ tử và mẫu, và trả trạng thái không có dữ liệu khi mẫu bằng 0. Chọn rõ lịch sử tên phòng: ghi đè tên hiện tại hoặc lưu phiên bản có hiệu lực; mỗi cách trả lời câu hỏi khác nhau.
-
-Thực hành: tạo năm yêu cầu đủ điều kiện với thời lượng 2, 4, 6, 8, 9 giờ. Với ngưỡng 8 giờ có 4/5 đạt, với 4 giờ có 2/5 đạt. Một yêu cầu chưa giải quyết được ghi nhận riêng, không tự thêm vào mẫu số.
+Nhớ: **grain trước, phép cộng sau**. Câu hỏi: JOIN thêm một bảng nhiều-nhiều có làm tăng tổng doanh thu không? Kiểm tra số dòng và tổng trước/sau JOIN thế nào?

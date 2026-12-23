@@ -1,34 +1,42 @@
 import unittest
+from abc import ABC, abstractmethod
 
+class Burger:
+    def __init__(self, ingredients):
+        self.ingredients = list(ingredients)
 
-class ReportBuilder:
+    def describe(self):
+        return ", ".join(self.ingredients)
+
+class BurgerBuilder:
     def __init__(self):
-        self.period = None
-        self.limit = None
+        self.ingredients = ["bun"]
 
-    def for_period(self, period):
-        self.period = period
-        return self
-
-    def with_limit(self, limit):
-        self.limit = limit
+    def add(self, ingredient):
+        if not ingredient:
+            raise ValueError("Ingredient required")
+        self.ingredients.append(ingredient)
         return self
 
     def build(self):
-        if not self.period or self.limit is None:
-            raise ValueError("missing fields")
-        return (self.period, self.limit)
+        return Burger(self.ingredients)
 
 
 class TestExample(unittest.TestCase):
     def test_behavior(self):
-        self.assertEqual(
-            ReportBuilder().for_period("week").with_limit(4).build(),
-            ("week", 4),
-        )
+        builder = BurgerBuilder()
+        first = builder.add("beef").build()
+        builder.add("cheese")
+        self.assertEqual(first.describe(), "bun, beef")
+        self.assertEqual(builder.build().describe(), "bun, beef, cheese")
         with self.assertRaises(ValueError):
-            ReportBuilder().build()
+            builder.add("")
 
+def demo():
+    builder = BurgerBuilder()
+    builder.add("beef")
+    builder.add("cheese")
+    print(builder.build().describe())
 
 if __name__ == "__main__":
-    unittest.main()
+    demo()

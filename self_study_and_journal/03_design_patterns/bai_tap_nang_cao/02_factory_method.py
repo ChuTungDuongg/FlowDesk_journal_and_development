@@ -1,39 +1,22 @@
+from pathlib import Path
+import runpy
 import unittest
 
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "02_factory_method.py"))
 
-class Creator:
+class Bus(base["Vehicle"]):
+    def drive(self):
+        return "Bus drives"
+
+class BusFactory(base["Factory"]):
     def create(self):
-        raise NotImplementedError
-
-    def notify(self, text):
-        return self.create().format(text)
-
-
-class Email:
-    def format(self, text):
-        return "Email: " + text
-
-
-class Sms:
-    def format(self, text):
-        return "SMS: " + text
-
-
-class EmailCreator(Creator):
-    def create(self):
-        return Email()
-
-
-class SmsCreator(Creator):
-    def create(self):
-        return Sms()
-
+        return Bus()
 
 class TestAdvanced(unittest.TestCase):
-    def test_both_products(self):
-        self.assertEqual(EmailCreator().notify("x"), "Email: x")
-        self.assertEqual(SmsCreator().notify("x"), "SMS: x")
-
+    def test_extension_and_regression(self):
+        self.assertIsInstance(BusFactory().create(), Bus)
+        self.assertEqual(BusFactory().test_vehicle(), "Bus drives")
+        self.assertEqual(base["CarFactory"]().test_vehicle(), "Car drives")
 
 if __name__ == "__main__":
     unittest.main()

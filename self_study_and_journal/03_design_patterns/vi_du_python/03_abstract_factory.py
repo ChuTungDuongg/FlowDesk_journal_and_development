@@ -1,33 +1,54 @@
 import unittest
+from abc import ABC, abstractmethod
 
+class Chair:
+    def __init__(self, style):
+        self.style = style
 
-class LightFactory:
-    def button(self):
-        return "light button"
+    def sit(self):
+        return f"{self.style} chair"
 
-    def dialog(self):
-        return "light dialog"
+class Sofa:
+    def __init__(self, style):
+        self.style = style
 
+    def relax(self):
+        return f"{self.style} sofa"
 
-class DarkFactory:
-    def button(self):
-        return "dark button"
+class FurnitureFactory(ABC):
+    @abstractmethod
+    def create_chair(self):
+        pass
 
-    def dialog(self):
-        return "dark dialog"
+    @abstractmethod
+    def create_sofa(self):
+        pass
 
+class ModernFactory(FurnitureFactory):
+    def create_chair(self):
+        return Chair("Modern")
 
-def render(factory):
-    return factory.button(), factory.dialog()
+    def create_sofa(self):
+        return Sofa("Modern")
+
+class ClassicFactory(FurnitureFactory):
+    def create_chair(self):
+        return Chair("Classic")
+
+    def create_sofa(self):
+        return Sofa("Classic")
 
 
 class TestExample(unittest.TestCase):
     def test_behavior(self):
-        self.assertEqual(
-            render(DarkFactory()), ("dark button", "dark dialog")
-        )
-        self.assertEqual(render(LightFactory())[0], "light button")
+        for factory in (ModernFactory(), ClassicFactory()):
+            self.assertEqual(factory.create_chair().style, factory.create_sofa().style)
+        self.assertEqual(ClassicFactory().create_sofa().relax(), "Classic sofa")
 
+def demo():
+    factory = ModernFactory()
+    print(factory.create_chair().sit())
+    print(factory.create_sofa().relax())
 
 if __name__ == "__main__":
-    unittest.main()
+    demo()

@@ -2,6 +2,20 @@
 
 Mỗi chủ đề có bản Markdown để chỉnh sửa và PDF cùng tên để đọc. Nội dung là ghi chú học tập; các liên hệ với FlowDesk chỉ mô tả thiết kế dự kiến. Không bao gồm Cloud hoặc DevOps.
 
+## Cách học để vấn đáp
+
+Mỗi lượt học: kể tình huống đời thực → vẽ ASCII → gọi tên class và hợp đồng → trace self qua từng method → viết lại code trên giấy → chạy và đối chiếu output → thử một thay đổi yêu cầu.
+
+Mười pattern giữ nguyên tên file. Mỗi bài có mã trước/sau trong `03_design_patterns/vi_du_python`, lời giải mở rộng trong `bai_tap_nang_cao`, Mermaid và ảnh UML. Các ví dụ thanh toán và LLM chỉ là mô phỏng, không dùng dịch vụ thật.
+
+Chạy tất cả kiểm thử từ root repo:
+
+```text
+python self_study_and_journal/run_checks.py
+```
+
+Bộ kiểm tra gồm unit test, hồi quy bài nâng cao, code block chạy được và đối chiếu output thực tế. Test không thay thế việc tự giải thích UML và lựa chọn thiết kế.
+
 ## Bắt đầu
 
 Đọc OOP và SOLID, sau đó chọn một pattern và chạy ví dụ. Python 3 là đủ; các ví dụ dùng `unittest` trong thư viện chuẩn. Bài nâng cao có lời giải tham khảo trong `03_design_patterns/bai_tap_nang_cao`.
@@ -25,8 +39,8 @@ Mỗi chủ đề có bản Markdown để chỉnh sửa và PDF cùng tên đ�
 - [Phi chuẩn hóa có kiểm soát](04_database_design/02_denormalization.md) · [PDF](04_database_design/02_denormalization.pdf)
 - [Bảng fact và dimension](04_database_design/03_fact_and_dimensions.md) · [PDF](04_database_design/03_fact_and_dimensions.pdf)
 - [OpenAPI: hợp đồng cho REST API](05_api_documents/openapi.md) · [PDF](05_api_documents/openapi.pdf)
-- [Kiến trúc nhiều tầng](06_architecture_and_code_structure/01_n_tier.md) · [PDF](06_architecture_and_code_structure/01_n_tier.pdf)
-- [Clean Architecture và cấu trúc mã](06_architecture_and_code_structure/02_clean_architecture.md) · [PDF](06_architecture_and_code_structure/02_clean_architecture.pdf)
+- [Tier và Layer](06_architecture_and_code_structure/01_n_tier.md) · [PDF](06_architecture_and_code_structure/01_n_tier.pdf)
+- [Clean Architecture — bổ sung](06_architecture_and_code_structure/02_clean_architecture.md) · [PDF](06_architecture_and_code_structure/02_clean_architecture.pdf)
 - [Modular monolith](06_architecture_and_code_structure/03_modular_monolith.md) · [PDF](06_architecture_and_code_structure/03_modular_monolith.pdf)
 - [Mô hình C4](07_architecture_document/01_c4_model.md) · [PDF](07_architecture_document/01_c4_model.pdf)
 - [Sequence diagram](07_architecture_document/02_sequence_diagram.md) · [PDF](07_architecture_document/02_sequence_diagram.pdf)
@@ -34,8 +48,20 @@ Mỗi chủ đề có bản Markdown để chỉnh sửa và PDF cùng tên đ�
 - [Tài liệu component frontend và backend](07_architecture_document/04_frontend_backend_components.md) · [PDF](07_architecture_document/04_frontend_backend_components.pdf)
 - [State diagram](07_architecture_document/05_state_diagram.md) · [PDF](07_architecture_document/05_state_diagram.pdf)
 
+## Thực hành OOP, SOLID và kiến trúc
+
+- `02_solid/oop_co_ban.py`: Animal, Dog, Cat, Car và Engine; `oop_example.py` giữ lối chạy cũ.
+- `02_solid/solid_1.py` đến `solid_5.py`: interface/OCP, SRP, LSP, ISP, DIP/DI. Mã và output được ghi ngay trong bài SOLID.
+- `06_architecture_and_code_structure/01_n_tier.py`: Controller → Service → Repository, database giả bằng dictionary.
+- `06_architecture_and_code_structure/03_modular_monolith.py`: bốn module trong một ứng dụng.
+- Clean Architecture được giữ làm kiến thức bổ sung, khác Clean Code.
+
 ## Tạo lại PDF
 
-Cần Pandoc, MiKTeX `pdflatex`, Mermaid CLI (`mmdc`), cùng các gói tiếng Việt `vntex`, `babel-vietnamese`. Cài Mermaid CLI theo hướng dẫn chính thức tại https://github.com/mermaid-js/mermaid-cli. Đưa các lệnh vào PATH; nếu cần cấu hình trình duyệt, đặt biến `MERMAID_PUPPETEER_CONFIG` tới file cấu hình Puppeteer. Từ thư mục gốc repo, chạy `python self_study_and_journal/build_pdfs.py`. Script render khối Mermaid thành ảnh, dùng Pandoc chuyển Markdown và gọi pdfLaTeX; nếu MiKTeX báo thiếu gói, cho phép cài gói cần thiết.
+Cần Pandoc, MiKTeX/pdfLaTeX (gói `vntex`, `babel-vietnamese`) và [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) trong PATH. Từ root repo chạy:
 
-Các sơ đồ nhỏ trong mục design patterns là minh họa cho bài học; không phải sơ đồ triển khai của dự án.
+```text
+python self_study_and_journal/build_pdfs.py
+```
+
+Mặc định render lại Mermaid và biên dịch PDF. `--reuse-images` chỉ dùng khi giữ nguyên Mermaid và sửa bố cục. Nếu cần chỉ định Chrome, đặt `MERMAID_PUPPETEER_CONFIG` tới cấu hình Puppeteer.

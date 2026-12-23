@@ -1,28 +1,47 @@
 import unittest
+from abc import ABC, abstractmethod
 
+class Vehicle(ABC):
+    @abstractmethod
+    def drive(self):
+        pass
 
-class Creator:
-    def create_message(self):
-        raise NotImplementedError
+class Car(Vehicle):
+    def drive(self):
+        return "Car drives"
 
-    def notify(self, text):
-        return self.create_message().format(text)
+class Motorbike(Vehicle):
+    def drive(self):
+        return "Motorbike drives"
 
+class Factory(ABC):
+    @abstractmethod
+    def create(self):
+        pass
 
-class EmailMessage:
-    def format(self, text):
-        return "Email: " + text
+    def test_vehicle(self):
+        vehicle = self.create()
+        return vehicle.drive()
 
+class CarFactory(Factory):
+    def create(self):
+        return Car()
 
-class EmailCreator(Creator):
-    def create_message(self):
-        return EmailMessage()
+class MotorbikeFactory(Factory):
+    def create(self):
+        return Motorbike()
 
 
 class TestExample(unittest.TestCase):
     def test_behavior(self):
-        self.assertEqual(EmailCreator().notify("Trễ"), "Email: Trễ")
+        self.assertIsInstance(CarFactory().create(), Car)
+        self.assertIsInstance(MotorbikeFactory().create(), Motorbike)
+        self.assertEqual(CarFactory().test_vehicle(), "Car drives")
+        self.assertEqual(MotorbikeFactory().test_vehicle(), "Motorbike drives")
 
+def demo():
+    print(CarFactory().test_vehicle())
+    print(MotorbikeFactory().test_vehicle())
 
 if __name__ == "__main__":
-    unittest.main()
+    demo()

@@ -4,12 +4,15 @@ State diagram thể hiện trạng thái hợp lệ và sự kiện gây chuyể
 
 ```mermaid
 stateDiagram-v2
-    OPEN --> IN_PROGRESS: tiếp nhận
-    OPEN --> RESOLVED: giải quyết trực tiếp
-    IN_PROGRESS --> RESOLVED: giải quyết
-    RESOLVED --> CLOSED: đóng
+    NEW --> PAID: thanh toán
+    PAID --> SHIPPED: gửi hàng
+    SHIPPED --> DELIVERED: nhận hàng
 ```
 
-Theo dự thảo FlowDesk, có thể chuyển từ OPEN sang RESOLVED khi nhật ký thiếu bước trung gian. Thời lượng SLA kết thúc lúc giải quyết, không cộng thêm thời gian chờ đóng. Hình chỉ mô tả trạng thái yêu cầu; trạng thái phiên mô phỏng là một máy trạng thái khác.
+Ví dụ cửa hàng: NEW → PAID → SHIPPED → DELIVERED. Không cho NEW nhảy thẳng sang SHIPPED nếu quy tắc yêu cầu thanh toán trước.
 
 Viết bảng trạng thái hiện tại, sự kiện, điều kiện, trạng thái mới và lỗi. Kiểm thử từng chuyển hợp lệ, chuyển không hợp lệ, sự kiện lặp và dữ liệu thiếu mốc thời gian. Đừng âm thầm đoán trạng thái khi dữ liệu không đủ: cần ghi rõ cách phân loại hoặc báo lỗi theo đặc tả.
+
+## Ôn vấn đáp
+
+Hãy vẽ lại ví dụ trên giấy, giải thích từng quan hệ và nêu một trường hợp lỗi. Khi thêm một yêu cầu mới, phần nào của tài liệu cần đổi?

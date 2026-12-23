@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import struct
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parent
 pandoc = shutil.which("pandoc")
@@ -19,13 +20,18 @@ if not all((pandoc, pdflatex, mmdc)):
 
 with tempfile.TemporaryDirectory() as temporary:
     temp = Path(temporary)
+    header = temp / "layout.tex"
+    header.write_text(
+        r"\makeatletter\def\verbatim@font{\normalfont\ttfamily\footnotesize}\makeatother"
+        "\n" + r"\emergencystretch=2em\setlength{\parskip}{3pt}"
+        "\n" + r"\usepackage{titlesec}"
+        "\n" + r"\usepackage{float}\floatplacement{figure}{H}"
+        "\n" + r"\titlespacing*{\section}{0pt}{8pt}{4pt}"
+        "\n" + r"\titlespacing*{\subsection}{0pt}{6pt}{3pt}", encoding="utf-8"
+    )
     for source in sorted(ROOT.rglob("*.md")):
         print(source.relative_to(ROOT), flush=True)
         markdown = source.read_text(encoding="utf-8")
-        if source.parent.name == "03_design_patterns":
-            markdown = markdown.replace(
-                "## Ví dụ và unit test", "\\newpage\n\n## Ví dụ và unit test"
-            )
         counter = 0
 
         def render(match):
@@ -53,7 +59,8 @@ with tempfile.TemporaryDirectory() as temporary:
             config = os.environ.get("MERMAID_PUPPETEER_CONFIG")
             if config:
                 args.extend(["-p", config])
-            subprocess.run(args, check=True, shell=os.name == "nt")
+            if "--reuse-images" not in sys.argv or not image.exists():
+                subprocess.run(args, check=True, shell=os.name == "nt")
             with image.open("rb") as png:
                 png.seek(16)
                 width, height = struct.unpack(">II", png.read(8))
@@ -81,10 +88,12 @@ with tempfile.TemporaryDirectory() as temporary:
                 "-V",
                 "lang=vi",
                 "-V",
-                "geometry:margin=18mm",
+                "geometry:margin=16mm",
                 "-V",
                 "fontsize=10pt",
+                "-V", "papersize=a4",
                 "--syntax-highlighting=none",
+                "--include-in-header", str(header),
             ],
             check=True,
             cwd=source.parent,

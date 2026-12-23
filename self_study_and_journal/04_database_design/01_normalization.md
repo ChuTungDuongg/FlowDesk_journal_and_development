@@ -1,15 +1,13 @@
 # Chuẩn hóa dữ liệu
 
-Chuẩn hóa tổ chức dữ liệu để một sự thật không bị cập nhật ở nhiều nơi. Nếu mỗi yêu cầu lưu tên phòng lặp lại, đổi tên phòng có thể khiến các hàng mâu thuẫn. Tách `Department(id, name)` và `Request(id, department_id)` để một tên có một nơi quản lý.
+Một cửa hàng lưu tên khách ở mọi đơn hàng. Khi khách đổi tên, cập nhật thiếu một hàng sẽ gây mâu thuẫn. Tách Customer(id, name) và Order(id, customer_id) để thông tin khách có một nguồn quản lý.
 
-## Ba mức thường gặp
+- **1NF:** mỗi thuộc tính chứa một giá trị theo miền, không dùng product1, product2 để biểu diễn danh sách có độ dài thay đổi.
+- **2NF:** đạt 1NF; thuộc tính không khóa phụ thuộc đầy đủ vào khóa ứng viên. Ở OrderItem(order_id, product_id), tên sản phẩm chỉ phụ thuộc product_id nên đặt ở Product.
+- **3NF:** đạt 2NF và tránh phụ thuộc bắc cầu không phù hợp. Trong Order, customer_id xác định tên khách; tên khách thuộc Customer. Phát biểu hình thức: với mỗi phụ thuộc không tầm thường X → A, X là siêu khóa hoặc A là thuộc tính khóa.
 
-- **1NF:** mỗi ô chứa một giá trị theo miền dữ liệu, mỗi hàng nhận diện được; tránh cột `assignee1`, `assignee2` lặp vô hạn.
-- **2NF:** đã đạt 1NF và thuộc tính không khóa phụ thuộc đầy đủ vào mỗi khóa ứng viên, không chỉ một phần của khóa ghép. Ví dụ, trong bảng `(request_id, tag_id)`, tên tag phụ thuộc `tag_id`, nên đặt ở bảng Tag.
-- **3NF:** đã đạt 2NF và tránh phụ thuộc bắc cầu của thuộc tính không khóa vào khóa. Tên phòng phụ thuộc mã phòng, không trực tiếp phụ thuộc mã yêu cầu.
+Địa chỉ giao hàng chốt tại lúc đặt có thể là một sự thật lịch sử khác địa chỉ hiện tại của khách: lưu bản chụp không nhất thiết là lỗi chuẩn hóa. Phải xác định ý nghĩa dữ liệu trước.
 
-Khóa ngoại bảo vệ quan hệ; `NOT NULL`, `UNIQUE` và `CHECK` thể hiện thêm ràng buộc. Xác định nghiệp vụ trước khi tạo constraint: một yêu cầu có nhất thiết thuộc đúng một phòng hay có thể chuyển phòng? Nếu cần lịch sử chuyển, lưu quan hệ có hiệu lực theo thời gian thay vì ghi đè.
+Khóa ngoại, UNIQUE, NOT NULL và CHECK bảo vệ các ràng buộc tương ứng. Thử thêm đơn có customer_id không tồn tại và xóa khách còn đơn để quyết định hành vi. JOIN nhiều hơn có thể làm truy vấn phức tạp; đo trước khi tối ưu.
 
-## Kiểm tra
-
-Thử đổi tên một phòng, xóa một phòng đang có yêu cầu và thêm mã phòng không tồn tại. Quan sát ràng buộc và chọn hành vi xóa có chủ đích. Chuẩn hóa giúp tránh bất nhất nhưng có thể cần nhiều phép JOIN; hãy đo truy vấn trước khi tối ưu.
+Nhớ: **một sự thật, một nơi quản lý**. Câu hỏi: vì sao tên sản phẩm không thuộc OrderItem? Nếu cần giữ giá lúc bán thì giá đó thuộc đâu?

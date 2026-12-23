@@ -1,30 +1,21 @@
+from pathlib import Path
+import runpy
 import unittest
 
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "07_facade.py"))
 
-class Summary:
-    def __init__(self, repo):
-        self.repo = repo
+class Curtain:
+    def close(self):
+        return "Curtain closed"
 
-    def count(self):
-        return len(self.repo.list_ids())
-
-
-class EmptyRepo:
-    def list_ids(self):
-        return []
-
-
-class BrokenRepo:
-    def list_ids(self):
-        raise OSError("unavailable")
-
+class Cinema(base["HomeTheaterFacade"]):
+    def watch_movie(self, movie):
+        return [Curtain().close()] + super().watch_movie(movie)
 
 class TestAdvanced(unittest.TestCase):
-    def test_empty_and_error_propagation(self):
-        self.assertEqual(Summary(EmptyRepo()).count(), 0)
-        with self.assertRaises(OSError):
-            Summary(BrokenRepo()).count()
-
+    def test_extension_and_regression(self):
+        self.assertEqual(Cinema().watch_movie("Interstellar")[0], "Curtain closed")
+        self.assertEqual(Cinema().watch_movie("Interstellar")[-1], "Play Interstellar")
 
 if __name__ == "__main__":
     unittest.main()

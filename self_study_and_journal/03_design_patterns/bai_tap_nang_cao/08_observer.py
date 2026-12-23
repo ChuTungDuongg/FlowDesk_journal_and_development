@@ -1,39 +1,26 @@
+from pathlib import Path
+import runpy
 import unittest
 
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "08_observer.py"))
 
-class Publisher:
+class Archive(base["Observer"]):
     def __init__(self):
-        self.listeners = []
+        self.videos = []
 
-    def subscribe(self, listener):
-        self.listeners.append(listener)
-
-    def unsubscribe(self, listener):
-        self.listeners.remove(listener)
-
-    def publish(self, event):
-        for listener in tuple(self.listeners):
-            listener(event)
-
+    def update(self, video):
+        self.videos.append(video)
+        return f"Archived: {video}"
 
 class TestAdvanced(unittest.TestCase):
-    def test_unsubscribe_and_failure_propagates(self):
-        a, b = [], []
-        pub = Publisher()
-        pub.subscribe(a.append)
-        pub.subscribe(b.append)
-        pub.unsubscribe(a.append)
-        pub.publish("ready")
-        self.assertEqual(a, [])
-        self.assertEqual(b, ["ready"])
-
-        def broken(_):
-            raise RuntimeError("listener failed")
-
-        pub.subscribe(broken)
-        with self.assertRaises(RuntimeError):
-            pub.publish("again")
-
+    def test_extension_and_regression(self):
+        channel = base["Channel"]()
+        archive = Archive()
+        channel.subscribe(archive)
+        self.assertEqual(channel.upload_video("OOP"), ["Archived: OOP"])
+        self.assertEqual(archive.videos, ["OOP"])
+        channel.unsubscribe(archive)
+        self.assertEqual(channel.upload_video("SOLID"), [])
 
 if __name__ == "__main__":
     unittest.main()

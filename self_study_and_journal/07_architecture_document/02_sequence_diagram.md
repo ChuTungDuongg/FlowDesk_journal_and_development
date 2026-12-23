@@ -4,18 +4,22 @@ Sequence diagram mô tả thứ tự trao đổi giữa các thành phần trong
 
 ```mermaid
 sequenceDiagram
-    participant M as Manager
+    participant M as Khách hàng
     participant A as API
-    participant P as Policy
+    participant P as OrderService
     participant R as Repository
-    M->>A: So sánh
-    A->>P: Tính
+    M->>A: Xem đơn hàng
+    A->>P: Đọc đơn
     P->>R: Đọc
-    R-->>P: Hồ sơ
+    R-->>P: Đơn hàng
     P-->>A: Kết quả
     A-->>M: Phản hồi
 ```
 
-Đây là sơ đồ khái niệm, không khẳng định hợp đồng triển khai thực tế. Với FlowDesk, ghi rõ nguồn là lịch sử đã chốt, P8 và P4 dùng cùng tập hồ sơ; nếu không có hồ sơ đủ điều kiện thì trả `NO_DATA`. Mở rộng sơ đồ với lỗi quyền hoặc lưu thất bại khi đang thiết kế ca sử dụng tương ứng.
+Ví dụ khách xem một đơn hàng: API nhận mã, OrderService điều phối, Repository đọc dữ liệu và trả ngược. Thêm nhánh đơn không tồn tại và kiểm tra quyền trước khi trả kết quả.
 
 Khi review, hỏi: thành phần nào chịu trách nhiệm quyết định, đâu là ranh giới giao dịch và điều gì xảy ra nếu lời gọi thất bại hoặc lặp lại? Sequence diagram thể hiện tương tác, không thay thế đặc tả trạng thái và dữ liệu.
+
+## Ôn vấn đáp
+
+Hãy vẽ lại ví dụ trên giấy, giải thích từng quan hệ và nêu một trường hợp lỗi. Khi thêm một yêu cầu mới, phần nào của tài liệu cần đổi?

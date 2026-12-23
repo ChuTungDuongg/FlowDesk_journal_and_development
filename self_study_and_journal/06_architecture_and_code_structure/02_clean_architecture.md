@@ -1,4 +1,4 @@
-# Clean Architecture và cấu trúc mã
+# Clean Architecture — kiến thức bổ sung
 
 Clean Architecture đặt quy tắc nghiệp vụ ở phía trong và các chi tiết như HTTP, database ở phía ngoài. Quy tắc phụ thuộc hướng vào trong: mã miền không cần biết framework đang dùng. Đây là mô hình kiến trúc, còn clean code là chất lượng đọc hiểu trong từng đoạn mã.
 

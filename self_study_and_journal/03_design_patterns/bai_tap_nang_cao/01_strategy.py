@@ -1,28 +1,17 @@
+from pathlib import Path
+import runpy
 import unittest
 
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "01_strategy.py"))
 
-def make_rule(limit):
-    if limit < 0:
-        raise ValueError("invalid limit")
-
-    def rule(seconds):
-        if seconds < 0:
-            raise ValueError("invalid duration")
-        return seconds <= limit
-
-    return rule
-
+class ZaloPay(base["PaymentStrategy"]):
+    def pay(self, amount):
+        return f"ZaloPay: {amount}"
 
 class TestAdvanced(unittest.TestCase):
-    def test_boundary_and_invalid(self):
-        p4 = make_rule(4 * 3600)
-        self.assertTrue(p4(14400))
-        self.assertFalse(p4(14401))
-        with self.assertRaises(ValueError):
-            p4(-1)
-        with self.assertRaises(ValueError):
-            make_rule(-1)
-
+    def test_extension_and_regression(self):
+        self.assertEqual(base["Shop"](ZaloPay()).checkout(200), "ZaloPay: 200")
+        self.assertEqual(base["Shop"](base["Card"]()).checkout(100), "Card: 100")
 
 if __name__ == "__main__":
     unittest.main()

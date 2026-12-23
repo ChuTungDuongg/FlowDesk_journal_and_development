@@ -1,41 +1,164 @@
-# Clean code: viết để người khác đọc được
+# Clean Code: tám cách làm mã dễ đọc
 
-Clean code không phải là càng ít dòng càng tốt. Mục tiêu là giúp người đọc hiểu ý định, sửa đúng chỗ và phát hiện lỗi sớm. Bắt đầu bằng tên theo nghiệp vụ: `elapsed_seconds` rõ đơn vị hơn `time`; `is_within_sla` rõ mục đích hơn `check`.
+Clean Code nói về cách viết mã; Clean Architecture nói về hướng phụ thuộc giữa các phần. Chất lượng mã không được đo chỉ bằng số lớp hoặc số dòng.
 
-## Tách việc theo lý do thay đổi
+## Meaningful Naming
 
-Một hàm tính SLA nên nhận thời lượng và ngưỡng rồi trả kết quả. Đọc cơ sở dữ liệu, ghi log và tạo HTTP response là những việc khác. Khi cần thử ranh giới bốn giờ, ta có thể gọi hàm tính trực tiếp mà không dựng database.
+**Trước:**
 
 ```python
-def is_within_sla(elapsed_seconds: int, limit_seconds: int) -> bool:
-    if elapsed_seconds < 0 or limit_seconds < 0:
-        raise ValueError("duration and limit must be non-negative")
-    return elapsed_seconds <= limit_seconds
+def f(x):
+    return x * 1000
 ```
 
-Tên có đơn vị giúp tránh so giây với giờ. Điều kiện bằng ngưỡng được tính là đạt; số âm bị từ chối. Một test nên kiểm tra đúng ngưỡng và một giây sau ngưỡng. Hàm này chỉ minh họa phép so sánh; quy tắc đủ điều kiện của FlowDesk còn phụ thuộc trạng thái và dữ liệu thời gian.
+**Sau:**
 
-## Khi đọc lại
+```python
+def seconds_to_ms(seconds):
+    return seconds * 1000
+```
 
-- Hàm có một mục đích dễ gọi tên không? Dữ liệu đầu vào, kết quả và lỗi có rõ không?
-- Có nhánh lồng sâu nào có thể trả sớm? Có phép lặp nào thực sự cùng quy tắc, hay chỉ trông giống nhau?
-- Test có mô tả hành vi và ca biên thay vì kiểm tra chi tiết nội bộ không?
+Tên diễn đạt ý định và đơn vị, giảm nhầm khi truyền dữ liệu.
 
-Đừng tách hàm một dòng một cách máy móc. Một đoạn dài nhưng liền mạch có thể dễ đọc hơn nhiều lớp chuyển tiếp. Comment nên giải thích lý do hoặc ràng buộc không hiển nhiên; nếu chỉ kể lại câu lệnh, hãy cải thiện tên trước.
+## DRY
 
-Mã chạy riêng: [clean_code_example.py](clean_code_example.py).
+**Trước:**
 
-## Tám thói quen áp dụng khi viết ví dụ
+```python
+def tax_a(price):
+    return price * 0.1
+def tax_b(price):
+    return price * 0.1
+```
 
-Đây là tám thói quen thực hành được chọn cho bộ ghi chú, không phải một danh sách chuẩn duy nhất của cộng đồng.
+**Sau:**
 
-1. Đặt tên thể hiện ý định và đơn vị.
-2. Giữ mỗi hàm hoặc lớp tập trung vào một trách nhiệm.
-3. Giảm lặp khi các đoạn thật sự cùng một quy tắc.
-4. Tách phần tính toán khỏi nhập xuất và chi tiết framework.
-5. Kiểm tra đầu vào, báo lỗi rõ ràng ở đúng ranh giới.
-6. Dùng hợp đồng và kiểu dữ liệu rõ; không tạo trừu tượng khi chưa cần.
-7. Viết test cho hành vi, ca biên và trường hợp lỗi.
-8. Ghi chú lý do và giới hạn; xóa comment chỉ nhắc lại mã.
+```python
+TAX_RATE = 0.1
+def tax(price):
+    return price * TAX_RATE
+```
 
-Khi luyện tập, hãy thử thay đổi một quy tắc rồi xem cần sửa bao nhiêu nơi. Không áp dụng các nguyên tắc như luật cứng: một ví dụ ngắn có thể chưa cần tách thêm lớp hoặc tạo type riêng.
+Một quy tắc có một nguồn sửa; chỉ gộp khi hai đoạn thực sự cùng ý nghĩa.
+
+## KISS
+
+**Trước:**
+
+```python
+def is_even(number):
+    return str(number)[-1] in ["0", "2", "4", "6", "8"]
+```
+
+**Sau:**
+
+```python
+def is_even(number):
+    return number % 2 == 0
+```
+
+Chọn cách đơn giản thể hiện trực tiếp phép kiểm tra; ít bước trung gian để giải thích.
+
+## YAGNI
+
+**Trước:**
+
+```python
+class ReportFactory:
+    def make(self):
+        return "report"
+```
+
+**Sau:**
+
+```python
+def make_report():
+    return "report"
+```
+
+Không tạo factory và plugin cho nhu cầu chưa tồn tại; thêm khi có biến thể được chứng minh.
+
+## Single Responsibility
+
+**Trước:**
+
+```python
+def total_and_display(prices):
+    print(sum(prices))
+```
+
+**Sau:**
+
+```python
+def total(prices):
+    return sum(prices)
+
+def display(value):
+    print(value)
+```
+
+Tính toán tách hiển thị, đổi UI không sửa phép tính; dễ test giá trị trả về.
+
+## Avoid Magic Numbers
+
+**Trước:**
+
+```python
+def shipping(price):
+    return 0 if price >= 500 else 20
+```
+
+**Sau:**
+
+```python
+FREE_SHIPPING_MIN = 500
+SHIPPING_FEE = 20
+def shipping(price):
+    if price >= FREE_SHIPPING_MIN:
+        return 0
+    return SHIPPING_FEE
+```
+
+Tên hằng diễn đạt quy tắc và nơi thay đổi. Giá ở đây cùng đơn vị nghìn đồng.
+
+## Error Handling
+
+**Trước:**
+
+```python
+def average(values):
+    return sum(values) / len(values)
+```
+
+**Sau:**
+
+```python
+def average(values):
+    if not values:
+        raise ValueError("At least one value required")
+    return sum(values) / len(values)
+```
+
+Báo đầu vào không hợp lệ bằng lỗi có ý nghĩa; không nuốt mọi exception rồi trả 0 gây hiểu nhầm.
+
+## Meaningful Comments
+
+**Trước:**
+
+```python
+# Add one
+def next_attempt(count):
+    return count + 1
+```
+
+**Sau:**
+
+```python
+# Số lần thử đầu tiên được đánh số 1 để trùng với nhật ký hỗ trợ.
+def next_attempt(count):
+    return count + 1
+```
+
+Comment giải thích lý do nghiệp vụ; tên và mã đã mô tả phép cộng.
+
+[Mã Python](clean_code_example.py). Chạy cho kết quả `2000`, `0`, `3.0` trên ba dòng. Nhớ: **tên rõ – quy tắc một nguồn – đơn giản – đủ dùng – một trách nhiệm – hằng có tên – lỗi rõ – comment lý do**. Tự hỏi: thay phí vận chuyển cần sửa ở đâu? Test lỗi đầu vào rỗng có ý nghĩa gì?

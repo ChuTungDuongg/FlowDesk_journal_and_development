@@ -1,38 +1,21 @@
+from pathlib import Path
+import runpy
 import unittest
 
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "04_builder.py"))
 
-class Builder:
-    def __init__(self):
-        self.period, self.limit = None, None
-
-    def for_period(self, period):
-        self.period = period
-        return self
-
-    def with_limit(self, limit):
-        self.limit = limit
-        return self
-
-    def build(self):
-        if not self.period or self.limit is None or self.limit < 0:
-            raise ValueError("invalid report")
-        return self.period, self.limit
-
+class VegetarianBuilder(base["BurgerBuilder"]):
+    def add(self, ingredient):
+        if ingredient in ("beef", "bacon"):
+            raise ValueError("Vegetarian burger")
+        return super().add(ingredient)
 
 class TestAdvanced(unittest.TestCase):
-    def test_validation(self):
-        self.assertEqual(
-            Builder().for_period("week").with_limit(0).build(),
-            ("week", 0),
-        )
-        for builder in (
-            Builder(),
-            Builder().for_period("week"),
-            Builder().for_period("week").with_limit(-1),
-        ):
-            with self.assertRaises(ValueError):
-                builder.build()
-
+    def test_extension_and_regression(self):
+        builder = VegetarianBuilder()
+        self.assertEqual(builder.add("lettuce").build().describe(), "bun, lettuce")
+        with self.assertRaises(ValueError):
+            builder.add("beef")
 
 if __name__ == "__main__":
     unittest.main()

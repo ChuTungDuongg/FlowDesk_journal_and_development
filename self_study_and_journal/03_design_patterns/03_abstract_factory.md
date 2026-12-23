@@ -1,70 +1,155 @@
 # Abstract Factory
 
-**Ý tưởng:** tạo một họ đối tượng tương thích.
+## 1. Nhóm và định nghĩa
+
+**Creational.** Tạo một họ sản phẩm liên quan mà client không phụ thuộc lớp cụ thể.
+
+## 2–4. Ví dụ đời thực, vấn đề và mã trước
+
+Tạo ghế và sofa cùng họ hiện đại hoặc cổ điển. Mã trước gắn client trực tiếp với lựa chọn hoặc quy trình. Khi có thêm biến thể, nơi chọn hoặc nơi gọi cũng phải đổi.
+
+```python
+def room(style):
+    if style == "modern":
+        return "Modern chair", "Modern sofa"
+    return "Classic chair", "Classic sofa"
+print(room("modern"))
+```
+
+[Mã trước chạy được](vi_du_python/03_abstract_factory_before.py).
+
+## 5. Mã sau khi áp dụng
+
+```python
+from abc import ABC, abstractmethod
+
+class Chair:
+    def __init__(self, style):
+        self.style = style
+
+    def sit(self):
+        return f"{self.style} chair"
+
+class Sofa:
+    def __init__(self, style):
+        self.style = style
+
+    def relax(self):
+        return f"{self.style} sofa"
+
+class FurnitureFactory(ABC):
+    @abstractmethod
+    def create_chair(self):
+        pass
+
+    @abstractmethod
+    def create_sofa(self):
+        pass
+
+class ModernFactory(FurnitureFactory):
+    def create_chair(self):
+        return Chair("Modern")
+
+    def create_sofa(self):
+        return Sofa("Modern")
+
+class ClassicFactory(FurnitureFactory):
+    def create_chair(self):
+        return Chair("Classic")
+
+    def create_sofa(self):
+        return Sofa("Classic")
+
+def demo():
+    factory = ModernFactory()
+    print(factory.create_chair().sit())
+    print(factory.create_sofa().relax())
+
+if __name__ == "__main__":
+    demo()
+
+```
+
+[Mã đầy đủ và unit test](vi_du_python/03_abstract_factory.py). Method trả dữ liệu để dễ kiểm thử; client in kết quả. Từ root repo chạy `python self_study_and_journal/03_design_patterns/vi_du_python/03_abstract_factory.py`.
+
+## 6. Vai trò class và method
+
+FurnitureFactory khai báo hai method tạo. ModernFactory và ClassicFactory chọn họ. Chair và Sofa là sản phẩm giữ style; không cần thêm tên class sản phẩm để minh họa hai họ.
+
+## 7. Trace thực thi
+
+Client chọn ModernFactory → create_chair tạo Chair("Modern") → sit trả nhãn → create_sofa tạo Sofa("Modern") → relax trả nhãn cùng họ.
+
+## 8. Output thực tế
+
+```text
+Modern chair
+Modern sofa
+```
+
+## 9. UML Class Diagram
 
 ```mermaid
 classDiagram
     direction LR
-    class LightFactory { +button()
-+dialog() }
-    class DarkFactory { +button()
-+dialog() }
-    class Render { +render(factory) }
-    Render ..> LightFactory : uses
-    Render ..> DarkFactory : uses
+    class Chair {
+        +style
+        +__init__(style)
+        +sit()
+    }
+    class Sofa {
+        +style
+        +__init__(style)
+        +relax()
+    }
+    class FurnitureFactory {
+        <<abstract>>
+        +create_chair()
+        +create_sofa()
+    }
+    class ModernFactory {
+        +create_chair()
+        +create_sofa()
+    }
+    class ClassicFactory {
+        +create_chair()
+        +create_sofa()
+    }
+    FurnitureFactory <|-- ModernFactory
+    FurnitureFactory <|-- ClassicFactory
+    FurnitureFactory ..> Chair : creates
+    FurnitureFactory ..> Sofa : creates
 ```
 
-Hai factory trả các sản phẩm cùng họ. `render` là hàm sử dụng factory; trong ví dụ sản phẩm là chuỗi, không phải class riêng.
+[Hình UML đã render](hinh_minh_hoa/03_abstract_factory_1.png). Tam giác rỗng chỉ kế thừa; mũi tên thường chỉ phụ thuộc hoặc giữ tham chiếu.
 
-## Khi nào dùng?
+## 10. ASCII chép tay
 
-Một màn hình chọn cả nút và hộp thoại cùng giao diện. Dùng khi các đối tượng phải đi cùng bộ; thêm một loại sản phẩm mới sẽ phải đổi mọi factory.
-
-**Liên hệ thực tế.** Trong Python DB-API, connection tạo cursor bằng `connection.cursor()` cho driver tương ứng; đây là ví dụ thực tế về đối tượng tạo sản phẩm tương thích, không phải toàn bộ mẫu GoF.
- [Tài liệu tham khảo](https://peps.python.org/pep-0249/#connection-objects).
-
-## Ví dụ và unit test
-
-Chạy `python vi_du_python/03_abstract_factory.py` từ thư mục design patterns. Có thể đọc mã ngay dưới đây hoặc mở [file Python](vi_du_python/03_abstract_factory.py). Test so sánh hành vi quan sát được; ví dụ là mô hình học tập, chưa phải mã FlowDesk.
-
-```python
-import unittest
-
-
-class LightFactory:
-    def button(self):
-        return "light button"
-
-    def dialog(self):
-        return "light dialog"
-
-
-class DarkFactory:
-    def button(self):
-        return "dark button"
-
-    def dialog(self):
-        return "dark dialog"
-
-
-def render(factory):
-    return factory.button(), factory.dialog()
-
-
-class TestExample(unittest.TestCase):
-    def test_behavior(self):
-        self.assertEqual(
-            render(DarkFactory()), ("dark button", "dark dialog")
-        )
-        self.assertEqual(render(LightFactory())[0], "light button")
-
-
-if __name__ == "__main__":
-    unittest.main()
+```text
+FurnitureFactory <|-- ModernFactory
+FurnitureFactory <|-- ClassicFactory
+FurnitureFactory ..> Chair : creates
+FurnitureFactory ..> Sofa : creates
 ```
 
-## Bài tập nâng cao
+## 11–14. Bảo trì, tính năng mới, SOLID và giới hạn
 
-Thêm một họ giao diện tương phản cao và test cả nút lẫn hộp thoại cùng họ.
+Thêm họ Nordic: trước sửa 1 hàm room; sau thêm 1 NordicFactory và đổi wiring, sửa 0 method client tạo ghế/sofa. OCP áp dụng theo chiều thêm họ; thêm sản phẩm Table lại phải sửa hợp đồng và mọi factory. Dùng khi các sản phẩm cần tương thích; một sản phẩm đơn lẻ không cần họ factory. Số thành phần trên chỉ tính mã nghiệp vụ của ví dụ, không tính test và wiring. Giữ test hành vi cũ khi thêm tính năng để kiểm tra hồi quy.
 
-Lời giải tham khảo và unit test: [`bai_tap_nang_cao/03_abstract_factory.py`](bai_tap_nang_cao/03_abstract_factory.py). Chạy `python bai_tap_nang_cao/03_abstract_factory.py` từ thư mục mẫu thiết kế.
+## 15. Framework và tài liệu gốc
+
+DbProviderFactory tạo cả connection và command thuộc provider tương ứng, tương tự một họ sản phẩm. [Tài liệu chính thức](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbproviderfactory). Không cần cài framework để chạy bài học.
+
+## 16. Unit test và bài nâng cao
+
+Test trong file ví dụ kiểm tra hành vi chính. Bài tập: tự triển khai phần mở rộng ở mục 11–14. So sánh [lời giải và unit test](bai_tap_nang_cao/03_abstract_factory.py). Chạy tất cả bằng `python self_study_and_journal/run_checks.py`. Lời giải dùng runpy để nạp đúng ví dụ cơ sở, không sao chép class.
+
+## 17. Mindmap ôn vấn đáp
+
+```text
+FurnitureFactory tạo cả Chair và Sofa
+  -> ModernFactory hoặc ClassicFactory chọn họ
+  -> Thêm họ dễ; thêm loại sản phẩm tốn sửa nhiều factory
+```
+
+Câu hỏi: che mã và vẽ lại UML; giải thích self tại từng bước. Sau khi hiểu ví dụ, mới cân nhắc ranh giới tương tự trong FlowDesk. Đây là liên hệ học tập, không thay đổi kiến trúc dự án.

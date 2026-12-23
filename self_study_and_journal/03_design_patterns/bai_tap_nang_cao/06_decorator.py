@@ -1,31 +1,21 @@
+from pathlib import Path
+import runpy
 import unittest
 
-from functools import wraps
+base = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vi_du_python" / "06_decorator.py"))
 
+class CaramelDecorator(base["Coffee"]):
+    def __init__(self, coffee):
+        self.coffee = coffee
 
-def counted(fn):
-    @wraps(fn)
-    def wrapped(*args, **kwargs):
-        wrapped.calls += 1
-        return fn(*args, **kwargs)
-
-    wrapped.calls = 0
-    return wrapped
-
-
-@counted
-def fail():
-    raise ValueError("failed")
-
+    def cost(self):
+        return self.coffee.cost() + 7
 
 class TestAdvanced(unittest.TestCase):
-    def test_metadata_and_error(self):
-        fail.calls = 0
-        self.assertEqual(fail.__name__, "fail")
-        with self.assertRaises(ValueError):
-            fail()
-        self.assertEqual(fail.calls, 1)
-
+    def test_extension_and_regression(self):
+        coffee = CaramelDecorator(base["MilkDecorator"](base["BasicCoffee"]()))
+        self.assertEqual(coffee.cost(), 32)
+        self.assertEqual(base["BasicCoffee"]().cost(), 20)
 
 if __name__ == "__main__":
     unittest.main()

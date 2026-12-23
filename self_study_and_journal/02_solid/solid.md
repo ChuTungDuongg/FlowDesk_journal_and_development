@@ -1,27 +1,325 @@
-# SOLID: năm cách nhìn về thiết kế
+# SOLID, interface và DI
 
-SOLID là các nguyên tắc hỗ trợ thay đổi an toàn, không phải yêu cầu tạo thêm interface cho mọi lớp. Hãy bắt đầu từ chỗ đang thay đổi hoặc khó kiểm thử.
+Đọc vấn đề trước, lần theo self sau, rồi tự viết lại ví dụ trên giấy. SOLID hướng dẫn bảo trì, không bắt buộc thêm lớp ở mọi nơi.
 
-## S — Single Responsibility
+## Interface và OCP
 
-Một mô-đun nên có một lý do thay đổi chính. Quy tắc tính SLA và cách xuất báo cáo thay đổi vì những lý do khác nhau; tách chúng giúp sửa định dạng mà không đụng phép tính.
+Payment là hợp đồng pay. Cash, Card và Momo là các cách thực hiện; thêm ZaloPay mà không đổi Shop. Nhớ: mở rộng bằng đối tượng mới, giữ ổn định nơi sử dụng.
 
-## O — Open/Closed
+**Trước:**
 
-Cho phép bổ sung cách tính bằng một hợp đồng ổn định, thay vì liên tục sửa một chuỗi `if` ở khắp nơi. Chỉ tạo điểm mở rộng khi thực sự có các biến thể; nếu chỉ có một quy tắc đơn giản, hàm thuần có thể đủ.
+```python
+def pay(kind):
+    if kind == "cash":
+        return "Cash"
+    if kind == "momo":
+        return "Momo"
+    raise ValueError("Unknown payment")
+print(pay("cash"))
+```
 
-## L — Liskov Substitution
+**Sau:**
 
-Một đối tượng thay thế phải giữ các cam kết của kiểu được dùng: đầu vào hợp lệ, kết quả và lỗi có thể dự đoán. Một repository giả luôn trả thành công, trong khi repository thật có thể báo không tìm thấy, sẽ che mất một hành vi quan trọng trong test.
+```python
+from abc import ABC, abstractmethod
 
-## I — Interface Segregation
+class Payment(ABC):
+    @abstractmethod
+    def pay(self, amount):
+        pass
 
-Tách hợp đồng theo nhu cầu của bên dùng. Màn hình chỉ đọc không nên phụ thuộc vào giao diện bắt buộc có cả `delete` và `update`. Giao diện nhỏ giúp fake dễ xây dựng và giảm quyền ngoài ý muốn.
+class Cash(Payment):
+    def pay(self, amount):
+        return f"Cash: {amount}"
 
-## D — Dependency Inversion
+class Card(Payment):
+    def pay(self, amount):
+        return f"Card: {amount}"
 
-Quy tắc nghiệp vụ nên phụ thuộc vào hợp đồng do nghiệp vụ cần, còn chi tiết như PostgreSQL triển khai hợp đồng đó. Truyền repository vào hàm hoặc lớp giúp thay bằng bộ nhớ khi kiểm thử. Đảo chiều phụ thuộc là hướng phụ thuộc của mã; dependency injection là một cách cung cấp đối tượng, không phải từ đồng nghĩa.
+class Momo(Payment):
+    def pay(self, amount):
+        return f"Momo: {amount}"
 
-## Thử áp dụng
+class ZaloPay(Payment):
+    def pay(self, amount):
+        return f"ZaloPay: {amount}"
 
-Với chức năng so sánh P8/P4, viết hàm thuần nhận danh sách hồ sơ đủ điều kiện và trả kết quả. Phần đọc dữ liệu, xác thực và lưu báo cáo ở rìa. Kiểm thử ranh giới, mẫu số bằng 0 và dữ liệu không hợp lệ theo đặc tả trước khi cân nhắc thêm lớp trừu tượng.
+class Shop:
+    def __init__(self, payment):
+        self.payment = payment
+
+    def checkout(self, amount):
+        return self.payment.pay(amount)
+
+if __name__ == "__main__":
+    print(Shop(ZaloPay()).checkout(100))
+```
+
+[Mã chạy riêng](solid_1.py). Output:
+
+```text
+ZaloPay: 100
+```
+
+```mermaid
+classDiagram
+    Payment <|-- Cash
+    Payment <|-- Card
+    Payment <|-- Momo
+    Payment <|-- ZaloPay
+    Shop --> Payment
+```
+
+Trace: tạo ZaloPay → Shop lưu payment → checkout gọi pay của ZaloPay. Trước sửa hàm chọn; sau thêm một class và cấu hình, không sửa Shop. ABC ngăn tạo Payment thiếu method, nhưng test vẫn cần kiểm tra cam kết hành vi.
+
+**Tự hỏi:** ABC có tự bảo đảm tính đúng của thanh toán không? Khi chỉ có một cách trả, có cần hierarchy không?
+
+## SRP — Single Responsibility
+
+Một lớp có một lý do thay đổi chính. Nhớ nhà hàng: đầu bếp nấu, thu ngân thu tiền, phục vụ mang món.
+
+**Trước:**
+
+```python
+class Employee:
+    def cook(self): return "Cook"
+    def charge(self): return "Charge"
+    def serve(self): return "Serve"
+print(Employee().cook())
+```
+
+**Sau:**
+
+```python
+from abc import ABC, abstractmethod
+
+class Chef:
+    def cook(self):
+        return "Meal ready"
+
+class Cashier:
+    def charge(self):
+        return "Paid"
+
+class Waiter:
+    def serve(self):
+        return "Meal served"
+
+if __name__ == "__main__":
+    print(Chef().cook())
+    print(Cashier().charge())
+    print(Waiter().serve())
+```
+
+[Mã chạy riêng](solid_2.py). Output:
+
+```text
+Meal ready
+Paid
+Meal served
+```
+
+```mermaid
+classDiagram
+    class Chef { +cook() }
+    class Cashier { +charge() }
+    class Waiter { +serve() }
+```
+
+Trace: client gọi từng vai trò theo quy trình. Đổi cách tính hóa đơn chỉ sửa Cashier; trước Employee chịu cả ba lý do thay đổi. SRP không có nghĩa mỗi lớp chỉ có đúng một method.
+
+**Tự hỏi:** Đổi công thức món ăn có nên sửa Cashier không?
+
+## LSP — Liskov Substitution
+
+Đối tượng con phải giữ cam kết của kiểu cha. Nhớ: chim không đồng nghĩa với chim biết bay.
+
+**Trước:**
+
+```python
+class Bird:
+    def fly(self): return "Fly"
+class Penguin(Bird):
+    def fly(self): raise NotImplementedError("Cannot fly")
+# Một client đòi mọi Bird bay sẽ hỏng với Penguin.
+print(Bird().fly())
+```
+
+**Sau:**
+
+```python
+from abc import ABC, abstractmethod
+
+class Bird:
+    def eat(self):
+        return "Eat"
+
+class FlyingBird(Bird):
+    def fly(self):
+        return "Fly"
+
+class Sparrow(FlyingBird):
+    pass
+
+class Penguin(Bird):
+    pass
+
+if __name__ == "__main__":
+    for bird in [Sparrow(), Penguin()]:
+        print(bird.eat())
+    print(Sparrow().fly())
+```
+
+[Mã chạy riêng](solid_3.py). Output:
+
+```text
+Eat
+Eat
+Fly
+```
+
+```mermaid
+classDiagram
+    Bird <|-- FlyingBird
+    FlyingBird <|-- Sparrow
+    Bird <|-- Penguin
+```
+
+Trace: vòng lặp chỉ yêu cầu eat nên cả hai thay thế Bird được. Client cần fly phải nhận FlyingBird. Sửa mô hình một lần giúp không phải rải if kiểm tra Penguin ở mọi client.
+
+**Tự hỏi:** Vì sao chỉ ghi đúng tên method nhưng ném lỗi bất ngờ vẫn vi phạm hợp đồng?
+
+## ISP — Interface Segregation
+
+Bên dùng chỉ phụ thuộc khả năng mình cần. Nhớ: máy in cơ bản không phải giả vờ quét được.
+
+**Trước:**
+
+```python
+class Machine:
+    def print_page(self): return "Print"
+    def scan(self): raise NotImplementedError
+print(Machine().print_page())
+```
+
+**Sau:**
+
+```python
+from abc import ABC, abstractmethod
+
+class Printer(ABC):
+    @abstractmethod
+    def print_page(self):
+        pass
+
+class Scanner(ABC):
+    @abstractmethod
+    def scan(self):
+        pass
+
+class Copier(ABC):
+    @abstractmethod
+    def copy(self):
+        pass
+
+class BasicPrinter(Printer):
+    def print_page(self):
+        return "Print"
+
+class MultiFunctionPrinter(Printer, Scanner, Copier):
+    def print_page(self):
+        return "Print"
+
+    def scan(self):
+        return "Scan"
+
+    def copy(self):
+        return "Copy"
+
+if __name__ == "__main__":
+    print(BasicPrinter().print_page())
+    print(MultiFunctionPrinter().scan())
+    print(MultiFunctionPrinter().copy())
+```
+
+[Mã chạy riêng](solid_4.py). Output:
+
+```text
+Print
+Scan
+Copy
+```
+
+```mermaid
+classDiagram
+    Printer <|-- BasicPrinter
+    Printer <|-- MultiFunctionPrinter
+    Scanner <|-- MultiFunctionPrinter
+    Copier <|-- MultiFunctionPrinter
+```
+
+Trace: BasicPrinter chỉ cung cấp hợp đồng in; máy đa năng thực hiện cả ba. Thêm kiểu scanner không buộc sửa BasicPrinter. Tách theo nhu cầu client, không tách interface một cách máy móc.
+
+**Tự hỏi:** Client chỉ in nên khai báo phụ thuộc Printer hay toàn bộ MultiFunctionPrinter?
+
+## DIP và Dependency Injection
+
+DIP chọn hướng phụ thuộc vào hợp đồng; DI là cách đưa đối tượng vào. Nhớ: ChatService nhận provider, không tự chọn hãng.
+
+**Trước:**
+
+```python
+class OpenAI:
+    def reply(self, text): return "OpenAI: " + text
+class ChatService:
+    def reply(self, text): return OpenAI().reply(text)
+print(ChatService().reply("Hi"))
+```
+
+**Sau:**
+
+```python
+from abc import ABC, abstractmethod
+
+class LLMProvider(ABC):
+    @abstractmethod
+    def reply(self, text):
+        pass
+
+class OpenAI(LLMProvider):
+    def reply(self, text):
+        return "OpenAI mock: " + text
+
+class Claude(LLMProvider):
+    def reply(self, text):
+        return "Claude mock: " + text
+
+class ChatService:
+    def __init__(self, provider):
+        self.provider = provider
+
+    def reply(self, text):
+        return self.provider.reply(text)
+
+if __name__ == "__main__":
+    print(ChatService(OpenAI()).reply("Hi"))
+    print(ChatService(Claude()).reply("Hi"))
+```
+
+[Mã chạy riêng](solid_5.py). Output:
+
+```text
+OpenAI mock: Hi
+Claude mock: Hi
+```
+
+```mermaid
+classDiagram
+    LLMProvider <|-- OpenAI
+    LLMProvider <|-- Claude
+    ChatService --> LLMProvider : provider
+```
+
+Trace: client tạo Claude → constructor nhận provider → self.provider = provider lưu tham chiếu vào service hiện tại, không sao chép và không gọi API → reply ủy quyền cho Claude.reply. Đổi provider chỉ sửa wiring, sửa 0 method ChatService. Các class chỉ mô phỏng, không gọi dịch vụ mạng. DI không tự động đảm bảo DIP nếu vẫn phụ thuộc kiểu cụ thể.
+
+**Tự hỏi:** provider và self.provider khác nhau về phạm vi sống thế nào? Có cần DI container để dùng DI không?

@@ -1,29 +1,84 @@
-# Ôn OOP bằng Python
+# OOP: đối tượng, kế thừa và composition
 
-OOP tổ chức chương trình quanh đối tượng có dữ liệu và hành vi. Một lớp mô tả cách tạo đối tượng; mỗi instance có trạng thái riêng. Trong Python, `__init__` thiết lập trạng thái ban đầu và `self` là đối tượng đang nhận lời gọi phương thức.
+Một class là khuôn; instance là đối tượng cụ thể. `self` là instance đang nhận lời gọi, còn `__init__` thiết lập trạng thái ban đầu.
+
+**Trước:** lưu tên loài bằng chuỗi và dùng if cho mỗi tiếng kêu, khiến mỗi loài mới cần sửa nơi chọn.
 
 ```python
-class Animal:
+def speak(kind):
+    if kind == "dog":
+        return "Gâu"
+    if kind == "cat":
+        return "Meo"
+    raise ValueError("Unknown animal")
+print(speak("dog"))
+```
+
+**Sau:** mỗi loài triển khai speak. Car có Engine là composition, không kế thừa Engine vì ô tô không phải động cơ.
+
+## Mã chạy được
+
+```python
+from abc import ABC, abstractmethod
+
+class Animal(ABC):
     def __init__(self, name):
         self.name = name
 
+    @abstractmethod
     def speak(self):
-        raise NotImplementedError
+        pass
 
 class Dog(Animal):
     def speak(self):
-        return f"{self.name}: gau gau"
+        return f"{self.name}: Gâu"
 
-assert Dog("Milo").speak() == "Milo: gau gau"
+class Cat(Animal):
+    def speak(self):
+        return f"{self.name}: Meo"
+
+class Engine:
+    def start(self):
+        return "Engine started"
+
+class Car:
+    def __init__(self, engine):
+        self.engine = engine
+
+    def start(self):
+        return self.engine.start()
+
+def demo():
+    for animal in [Dog("Milo"), Cat("Mimi")]:
+        print(animal.speak())
+    print(Car(Engine()).start())
+
+if __name__ == "__main__":
+    demo()
 ```
 
-## Bốn ý thường gặp
+[File Python](oop_co_ban.py).
 
-- **Đóng gói:** giữ dữ liệu và quy tắc thao tác gần nhau, công bố cách dùng rõ ràng. Dấu gạch dưới trong Python là quy ước nội bộ, không phải bảo mật tuyệt đối.
-- **Trừu tượng:** cung cấp hành vi cần dùng, che bớt chi tiết. `abc.ABC` và `@abstractmethod` có thể diễn đạt hợp đồng nếu cần.
-- **Kế thừa:** lớp con tái sử dụng hoặc chuyên biệt hóa lớp cha. Chỉ dùng khi quan hệ thay thế có ý nghĩa; ghép đối tượng bằng composition thường linh hoạt hơn.
-- **Đa hình:** cùng gọi `speak()` trên các đối tượng có hành vi tương ứng. Python cũng hỗ trợ duck typing, không bắt buộc chung lớp cha.
+## Output
 
-Thực hành: thêm `Cat`, đưa cả hai con vật vào danh sách và kiểm tra kết quả từng lời gọi. Sau đó thử truyền một đối tượng không có `speak()` để quan sát lỗi. Tránh kế thừa chỉ để dùng chung vài dòng mã.
+```text
+Milo: Gâu
+Mimi: Meo
+Engine started
+```
 
-Mã chạy riêng: [oop_example.py](oop_example.py).
+## Vai trò và cách nhớ
+
+Animal.speak là trừu tượng; Dog/Cat kế thừa và override; cùng lời gọi speak tạo hành vi khác nhau là đa hình. Car đóng gói thao tác khởi động và ủy quyền cho Engine. Dấu `_` là quy ước nội bộ, không phải hàng rào bảo mật.
+
+```mermaid
+classDiagram
+    direction LR
+    Animal <|-- Dog
+    Animal <|-- Cat
+    Car --> Engine : engine
+```
+
+Trace: Dog("Milo") kế thừa __init__, lưu tên vào chính Dog → animal.speak tìm Dog.speak. Car(Engine()) giữ tham chiếu → start gọi engine.start. Thêm loài mới không sửa vòng lặp; thay Engine không sửa Car nếu hợp đồng start giữ nguyên.
+
+Nhớ: **is-a** dùng kế thừa; **has-a** dùng composition. Câu hỏi: self trong Dog.speak là ai? Vì sao Car không kế thừa Engine? Có cần OOP cho một phép cộng đơn giản không?

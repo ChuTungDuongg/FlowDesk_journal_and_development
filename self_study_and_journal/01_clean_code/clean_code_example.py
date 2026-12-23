@@ -1,10 +1,42 @@
-def is_within_sla(elapsed_seconds: int, limit_seconds: int) -> bool:
-    if elapsed_seconds < 0 or limit_seconds < 0:
-        raise ValueError("duration and limit must be non-negative")
-    return elapsed_seconds <= limit_seconds
+def seconds_to_ms(seconds):
+    return seconds * 1000
 
+TAX_RATE = 0.1
+def tax(price):
+    return price * TAX_RATE
+
+def is_even(number):
+    return number % 2 == 0
+
+def make_report():
+    return "report"
+
+def total(prices):
+    return sum(prices)
+
+def display(value):
+    print(value)
+
+FREE_SHIPPING_MIN = 500
+SHIPPING_FEE = 20
+def shipping(price):
+    if price >= FREE_SHIPPING_MIN:
+        return 0
+    return SHIPPING_FEE
+
+def average(values):
+    if not values:
+        raise ValueError("At least one value required")
+    return sum(values) / len(values)
+
+# Số lần thử đầu tiên được đánh số 1 để trùng với nhật ký hỗ trợ.
+def next_attempt(count):
+    return count + 1
+
+def demo():
+    print(seconds_to_ms(2))
+    print(shipping(500))
+    print(average([2, 4]))
 
 if __name__ == "__main__":
-    assert is_within_sla(14400, 14400)
-    assert not is_within_sla(14401, 14400)
-    print("Kiểm tra SLA thành công")
+    demo()

@@ -28,3 +28,7 @@ Ví dụ cố ý tối giản. Khi xây hợp đồng thật, bổ sung schema p
 ## Đọc và kiểm tra
 
 Mở `docs/api/openapi.yaml` của FlowDesk để xem hợp đồng dự thảo. Chọn một endpoint, đối chiếu tham số, quyền, schema và ví dụ với PRD; sau đó kiểm tra cả 401, 403 và 404 khi phù hợp. Trình xác thực schema chỉ kiểm tra cấu trúc hợp đồng, còn kiểm thử tích hợp mới đối chiếu hành vi triển khai. WebSocket cần được mô tả riêng theo cách phù hợp; không mặc định mọi tương tác là REST.
+
+## Ôn vấn đáp
+
+Nhớ: hợp đồng mô tả lời hứa; kiểm thử xác nhận triển khai giữ lời hứa. Với endpoint xem đơn hàng, hãy nêu đầu vào, phản hồi thành công, lỗi không tìm thấy và yêu cầu xác thực. Trường nào bắt buộc, có đơn vị gì?
