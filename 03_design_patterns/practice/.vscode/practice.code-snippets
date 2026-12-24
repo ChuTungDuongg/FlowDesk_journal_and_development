@@ -1,0 +1,34 @@
+{
+  "Abstract interface": {
+    "prefix": "pyabc",
+    "body": [
+      "class ${1:Contract}(ABC):",
+      "    @abstractmethod",
+      "    def ${2:method}(self, ${3:value}: str) -> str:",
+      "        raise NotImplementedError",
+      "$0"
+    ],
+    "description": "Khung ABC, cần import ABC và abstractmethod."
+  },
+  "Typed constructor": {
+    "prefix": "pyinit",
+    "body": [
+      "def __init__(self, ${1:dependency}: ${2:Contract}) -> None:",
+      "    self.${1:dependency} = ${1:dependency}",
+      "$0"
+    ],
+    "description": "Constructor nhận phụ thuộc."
+  },
+  "Main guard": {
+    "prefix": "pymain",
+    "body": [
+      "def main() -> None:",
+      "    ${1:pass}",
+      "",
+      "if __name__ == \"__main__\":",
+      "    main()",
+      "$0"
+    ],
+    "description": "Điểm chạy Python."
+  }
+}

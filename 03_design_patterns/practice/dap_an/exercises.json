@@ -1,0 +1,503 @@
+[
+  {
+    "id": "01_strategy/01",
+    "group": "01_strategy",
+    "title": "Thanh toán",
+    "goal": "Điền interface và thuật toán; Context đổi cách xử lý mà không thêm if theo từng loại.",
+    "template": "from abc import ABC, abstractmethod\n\nclass PaymentStrategy(<<<B1>>>):\n    <<<B2>>>\n    def apply(self, amount: int) -> str:\n        raise NotImplementedError\n\nclass Cash(PaymentStrategy):\n    def apply(self, amount: int) -> str:\n        <<<B3>>>\n\nclass Card(PaymentStrategy):\n    def apply(self, amount: int) -> str:\n        <<<B4>>>\n\nclass Shop:\n    def __init__(self, strategy: PaymentStrategy) -> None:\n        self.strategy = strategy\n\n    def set_strategy(self, strategy: PaymentStrategy) -> None:\n        <<<B5>>>\n\n    def run(self, amount: int) -> str:\n        <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = Shop(Cash())\n    print(context.run(100))\n    context.set_strategy(Card())\n    print(context.run(100))\n",
+    "answers": {
+      "B1": "ABC",
+      "B2": "@abstractmethod",
+      "B3": "return f\"Cash: {amount}\"",
+      "B4": "return f\"Card: {amount}\"",
+      "B5": "self.strategy = strategy",
+      "B6": "return self.strategy.apply(amount)"
+    },
+    "expected": "Cash: 100\nCard: 100\n",
+    "hint": "Context giữ đối tượng theo hợp đồng chung và ủy quyền việc xử lý."
+  },
+  {
+    "id": "01_strategy/02",
+    "group": "01_strategy",
+    "title": "Giảm giá",
+    "goal": "Điền interface và thuật toán; Context đổi cách xử lý mà không thêm if theo từng loại.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Discount(<<<B1>>>):\n    <<<B2>>>\n    def apply(self, amount: int) -> int:\n        raise NotImplementedError\n\nclass TenPercent(Discount):\n    def apply(self, amount: int) -> int:\n        <<<B3>>>\n\nclass TwentyOff(Discount):\n    def apply(self, amount: int) -> int:\n        <<<B4>>>\n\nclass Checkout:\n    def __init__(self, strategy: Discount) -> None:\n        self.strategy = strategy\n\n    def set_strategy(self, strategy: Discount) -> None:\n        <<<B5>>>\n\n    def run(self, amount: int) -> int:\n        <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = Checkout(TenPercent())\n    print(context.run(100))\n    context.set_strategy(TwentyOff())\n    print(context.run(100))\n",
+    "answers": {
+      "B1": "ABC",
+      "B2": "@abstractmethod",
+      "B3": "return amount * 90 // 100",
+      "B4": "return max(0, amount - 20)",
+      "B5": "self.strategy = strategy",
+      "B6": "return self.strategy.apply(amount)"
+    },
+    "expected": "90\n80\n",
+    "hint": "Context giữ đối tượng theo hợp đồng chung và ủy quyền việc xử lý."
+  },
+  {
+    "id": "01_strategy/03",
+    "group": "01_strategy",
+    "title": "Phí giao hàng",
+    "goal": "Điền interface và thuật toán; Context đổi cách xử lý mà không thêm if theo từng loại.",
+    "template": "from abc import ABC, abstractmethod\n\nclass ShippingStrategy(<<<B1>>>):\n    <<<B2>>>\n    def apply(self, amount: int) -> int:\n        raise NotImplementedError\n\nclass Standard(ShippingStrategy):\n    def apply(self, amount: int) -> int:\n        <<<B3>>>\n\nclass Express(ShippingStrategy):\n    def apply(self, amount: int) -> int:\n        <<<B4>>>\n\nclass ShippingQuote:\n    def __init__(self, strategy: ShippingStrategy) -> None:\n        self.strategy = strategy\n\n    def set_strategy(self, strategy: ShippingStrategy) -> None:\n        <<<B5>>>\n\n    def run(self, amount: int) -> int:\n        <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = ShippingQuote(Standard())\n    print(context.run(100))\n    context.set_strategy(Express())\n    print(context.run(100))\n",
+    "answers": {
+      "B1": "ABC",
+      "B2": "@abstractmethod",
+      "B3": "return amount + 20",
+      "B4": "return amount + 50",
+      "B5": "self.strategy = strategy",
+      "B6": "return self.strategy.apply(amount)"
+    },
+    "expected": "120\n150\n",
+    "hint": "Context giữ đối tượng theo hợp đồng chung và ủy quyền việc xử lý."
+  },
+  {
+    "id": "02_factory_method/01",
+    "group": "02_factory_method",
+    "title": "Giao hàng đường bộ và đường biển",
+    "goal": "Hoàn thiện factory method do lớp con ghi đè; giữ nguyên run trong Creator.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Transport(ABC):\n    @abstractmethod\n    def work(self) -> str:\n        raise NotImplementedError\n\nclass Truck(Transport):\n    def work(self) -> str:\n        return \"Road delivery\"\n\nclass Ship(Transport):\n    def work(self) -> str:\n        return \"Sea delivery\"\n\nclass Logistics(ABC):\n    <<<B1>>>\n    def create(self) -> Transport:\n        raise NotImplementedError\n\n    def run(self) -> str:\n        product = <<<B2>>>\n        return <<<B3>>>\n\nclass RoadLogistics(Logistics):\n    def create(self) -> Transport:\n        return <<<B4>>>\n\nclass SeaLogistics(<<<B5>>>):\n    def create(self) -> Transport:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(RoadLogistics().run())\n    print(SeaLogistics().run())\n",
+    "answers": {
+      "B1": "@abstractmethod",
+      "B2": "self.create()",
+      "B3": "product.work()",
+      "B4": "Truck()",
+      "B5": "Logistics",
+      "B6": "Ship()"
+    },
+    "expected": "Road delivery\nSea delivery\n",
+    "hint": "Factory Method có một phương thức tạo trong Creator và các lớp con ghi đè, không chỉ là một hàm if."
+  },
+  {
+    "id": "02_factory_method/02",
+    "group": "02_factory_method",
+    "title": "Đọc PDF và văn bản",
+    "goal": "Hoàn thiện factory method do lớp con ghi đè; giữ nguyên run trong Creator.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Reader(ABC):\n    @abstractmethod\n    def work(self) -> str:\n        raise NotImplementedError\n\nclass PdfReader(Reader):\n    def work(self) -> str:\n        return \"PDF content\"\n\nclass TextReader(Reader):\n    def work(self) -> str:\n        return \"Text content\"\n\nclass Importer(ABC):\n    <<<B1>>>\n    def create(self) -> Reader:\n        raise NotImplementedError\n\n    def run(self) -> str:\n        product = <<<B2>>>\n        return <<<B3>>>\n\nclass PdfImporter(Importer):\n    def create(self) -> Reader:\n        return <<<B4>>>\n\nclass TextImporter(<<<B5>>>):\n    def create(self) -> Reader:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(PdfImporter().run())\n    print(TextImporter().run())\n",
+    "answers": {
+      "B1": "@abstractmethod",
+      "B2": "self.create()",
+      "B3": "product.work()",
+      "B4": "PdfReader()",
+      "B5": "Importer",
+      "B6": "TextReader()"
+    },
+    "expected": "PDF content\nText content\n",
+    "hint": "Factory Method có một phương thức tạo trong Creator và các lớp con ghi đè, không chỉ là một hàm if."
+  },
+  {
+    "id": "02_factory_method/03",
+    "group": "02_factory_method",
+    "title": "Gửi thông báo",
+    "goal": "Hoàn thiện factory method do lớp con ghi đè; giữ nguyên run trong Creator.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Notifier(ABC):\n    @abstractmethod\n    def work(self) -> str:\n        raise NotImplementedError\n\nclass Email(Notifier):\n    def work(self) -> str:\n        return \"Email sent\"\n\nclass Sms(Notifier):\n    def work(self) -> str:\n        return \"SMS sent\"\n\nclass NotificationJob(ABC):\n    <<<B1>>>\n    def create(self) -> Notifier:\n        raise NotImplementedError\n\n    def run(self) -> str:\n        product = <<<B2>>>\n        return <<<B3>>>\n\nclass EmailJob(NotificationJob):\n    def create(self) -> Notifier:\n        return <<<B4>>>\n\nclass SmsJob(<<<B5>>>):\n    def create(self) -> Notifier:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(EmailJob().run())\n    print(SmsJob().run())\n",
+    "answers": {
+      "B1": "@abstractmethod",
+      "B2": "self.create()",
+      "B3": "product.work()",
+      "B4": "Email()",
+      "B5": "NotificationJob",
+      "B6": "Sms()"
+    },
+    "expected": "Email sent\nSMS sent\n",
+    "hint": "Factory Method có một phương thức tạo trong Creator và các lớp con ghi đè, không chỉ là một hàm if."
+  },
+  {
+    "id": "03_abstract_factory/01",
+    "group": "03_abstract_factory",
+    "title": "Bộ giao diện sáng và tối",
+    "goal": "Tạo đúng một họ gồm hai sản phẩm liên quan. Không trộn hai họ trong cùng factory.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Button(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass Checkbox(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass DarkButton(Button):\n    def render(self) -> str:\n        return \"Dark button\"\n\nclass DarkCheckbox(Checkbox):\n    def render(self) -> str:\n        return \"Dark checkbox\"\n\nclass LightButton(Button):\n    def render(self) -> str:\n        return \"Light button\"\n\nclass LightCheckbox(Checkbox):\n    def render(self) -> str:\n        return \"Light checkbox\"\n\nclass ThemeFactory(ABC):\n    @abstractmethod\n    def first(self) -> Button:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> Checkbox:\n        raise NotImplementedError\n\nclass DarkTheme(<<<B1>>>):\n    def first(self) -> Button:\n        return <<<B2>>>\n\n    def second(self) -> Checkbox:\n        return <<<B3>>>\n\nclass LightTheme(ThemeFactory):\n    def first(self) -> Button:\n        return <<<B4>>>\n\n    def second(self) -> Checkbox:\n        return <<<B5>>>\n\ndef client(factory: ThemeFactory) -> str:\n    return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(client(DarkTheme()))\n    print(client(LightTheme()))\n",
+    "answers": {
+      "B1": "ThemeFactory",
+      "B2": "DarkButton()",
+      "B3": "DarkCheckbox()",
+      "B4": "LightButton()",
+      "B5": "LightCheckbox()",
+      "B6": "factory.first().render() + \" | \" + factory.second().render()"
+    },
+    "expected": "Dark button | Dark checkbox\nLight button | Light checkbox\n",
+    "hint": "Một factory tạo nhiều loại sản phẩm trong cùng họ, client chỉ biết các hợp đồng chung."
+  },
+  {
+    "id": "03_abstract_factory/02",
+    "group": "03_abstract_factory",
+    "title": "Thực đơn chay và thường",
+    "goal": "Tạo đúng một họ gồm hai sản phẩm liên quan. Không trộn hai họ trong cùng factory.",
+    "template": "from abc import ABC, abstractmethod\n\nclass MainDish(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass Drink(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass VegDish(MainDish):\n    def render(self) -> str:\n        return \"Vegetable rice\"\n\nclass VegDrink(Drink):\n    def render(self) -> str:\n        return \"Soy milk\"\n\nclass RegularDish(MainDish):\n    def render(self) -> str:\n        return \"Chicken rice\"\n\nclass RegularDrink(Drink):\n    def render(self) -> str:\n        return \"Lemon tea\"\n\nclass MealFactory(ABC):\n    @abstractmethod\n    def first(self) -> MainDish:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> Drink:\n        raise NotImplementedError\n\nclass VegMeal(<<<B1>>>):\n    def first(self) -> MainDish:\n        return <<<B2>>>\n\n    def second(self) -> Drink:\n        return <<<B3>>>\n\nclass RegularMeal(MealFactory):\n    def first(self) -> MainDish:\n        return <<<B4>>>\n\n    def second(self) -> Drink:\n        return <<<B5>>>\n\ndef client(factory: MealFactory) -> str:\n    return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(client(VegMeal()))\n    print(client(RegularMeal()))\n",
+    "answers": {
+      "B1": "MealFactory",
+      "B2": "VegDish()",
+      "B3": "VegDrink()",
+      "B4": "RegularDish()",
+      "B5": "RegularDrink()",
+      "B6": "factory.first().render() + \" | \" + factory.second().render()"
+    },
+    "expected": "Vegetable rice | Soy milk\nChicken rice | Lemon tea\n",
+    "hint": "Một factory tạo nhiều loại sản phẩm trong cùng họ, client chỉ biết các hợp đồng chung."
+  },
+  {
+    "id": "03_abstract_factory/03",
+    "group": "03_abstract_factory",
+    "title": "Bộ đầu trang và chân trang",
+    "goal": "Tạo đúng một họ gồm hai sản phẩm liên quan. Không trộn hai họ trong cùng factory.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Header(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass Footer(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass PlainHeader(Header):\n    def render(self) -> str:\n        return \"Plain header\"\n\nclass PlainFooter(Footer):\n    def render(self) -> str:\n        return \"Plain footer\"\n\nclass FancyHeader(Header):\n    def render(self) -> str:\n        return \"Fancy header\"\n\nclass FancyFooter(Footer):\n    def render(self) -> str:\n        return \"Fancy footer\"\n\nclass ReportFactory(ABC):\n    @abstractmethod\n    def first(self) -> Header:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> Footer:\n        raise NotImplementedError\n\nclass PlainReport(<<<B1>>>):\n    def first(self) -> Header:\n        return <<<B2>>>\n\n    def second(self) -> Footer:\n        return <<<B3>>>\n\nclass FancyReport(ReportFactory):\n    def first(self) -> Header:\n        return <<<B4>>>\n\n    def second(self) -> Footer:\n        return <<<B5>>>\n\ndef client(factory: ReportFactory) -> str:\n    return <<<B6>>>\n\nif __name__ == \"__main__\":\n    print(client(PlainReport()))\n    print(client(FancyReport()))\n",
+    "answers": {
+      "B1": "ReportFactory",
+      "B2": "PlainHeader()",
+      "B3": "PlainFooter()",
+      "B4": "FancyHeader()",
+      "B5": "FancyFooter()",
+      "B6": "factory.first().render() + \" | \" + factory.second().render()"
+    },
+    "expected": "Plain header | Plain footer\nFancy header | Fancy footer\n",
+    "hint": "Một factory tạo nhiều loại sản phẩm trong cùng họ, client chỉ biết các hợp đồng chung."
+  },
+  {
+    "id": "04_builder/01",
+    "group": "04_builder",
+    "title": "Lắp bữa ăn",
+    "goal": "Dựng sản phẩm theo bước. Sau build, builder rỗng nhưng sản phẩm đã trả vẫn giữ dữ liệu.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Builder(ABC):\n    @abstractmethod\n    def first(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def build(self) -> list[str]:\n        raise NotImplementedError\n\nclass MealBuilder(<<<B1>>>):\n    def __init__(self) -> None:\n        self.parts: list[str] = []\n\n    def first(self) -> None:\n        <<<B2>>>\n\n    def second(self) -> None:\n        <<<B3>>>\n\n    def build(self) -> list[str]:\n        result = <<<B4>>>\n        self.parts.clear()\n        return result\n\nclass Director:\n    def construct(self, builder: Builder) -> list[str]:\n        <<<B5>>>\n        builder.second()\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    builder = MealBuilder()\n    product = Director().construct(builder)\n    print(product)\n    print(builder.parts)\n",
+    "answers": {
+      "B1": "Builder",
+      "B2": "self.parts.append(\"Rice\")",
+      "B3": "self.parts.append(\"Tea\")",
+      "B4": "self.parts.copy()",
+      "B5": "builder.first()",
+      "B6": "builder.build()"
+    },
+    "expected": "['Rice', 'Tea']\n[]\n",
+    "hint": "Nếu result trỏ cùng list với self.parts rồi clear, sản phẩm trả về sẽ mất dữ liệu."
+  },
+  {
+    "id": "04_builder/02",
+    "group": "04_builder",
+    "title": "Dựng báo cáo",
+    "goal": "Dựng sản phẩm theo bước. Sau build, builder rỗng nhưng sản phẩm đã trả vẫn giữ dữ liệu.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Builder(ABC):\n    @abstractmethod\n    def first(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def build(self) -> list[str]:\n        raise NotImplementedError\n\nclass ReportBuilder(<<<B1>>>):\n    def __init__(self) -> None:\n        self.parts: list[str] = []\n\n    def first(self) -> None:\n        <<<B2>>>\n\n    def second(self) -> None:\n        <<<B3>>>\n\n    def build(self) -> list[str]:\n        result = <<<B4>>>\n        self.parts.clear()\n        return result\n\nclass Director:\n    def construct(self, builder: Builder) -> list[str]:\n        <<<B5>>>\n        builder.second()\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    builder = ReportBuilder()\n    product = Director().construct(builder)\n    print(product)\n    print(builder.parts)\n",
+    "answers": {
+      "B1": "Builder",
+      "B2": "self.parts.append(\"Title\")",
+      "B3": "self.parts.append(\"Body\")",
+      "B4": "self.parts.copy()",
+      "B5": "builder.first()",
+      "B6": "builder.build()"
+    },
+    "expected": "['Title', 'Body']\n[]\n",
+    "hint": "Nếu result trỏ cùng list với self.parts rồi clear, sản phẩm trả về sẽ mất dữ liệu."
+  },
+  {
+    "id": "04_builder/03",
+    "group": "04_builder",
+    "title": "Lắp máy tính",
+    "goal": "Dựng sản phẩm theo bước. Sau build, builder rỗng nhưng sản phẩm đã trả vẫn giữ dữ liệu.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Builder(ABC):\n    @abstractmethod\n    def first(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def second(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def build(self) -> list[str]:\n        raise NotImplementedError\n\nclass ComputerBuilder(<<<B1>>>):\n    def __init__(self) -> None:\n        self.parts: list[str] = []\n\n    def first(self) -> None:\n        <<<B2>>>\n\n    def second(self) -> None:\n        <<<B3>>>\n\n    def build(self) -> list[str]:\n        result = <<<B4>>>\n        self.parts.clear()\n        return result\n\nclass Director:\n    def construct(self, builder: Builder) -> list[str]:\n        <<<B5>>>\n        builder.second()\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    builder = ComputerBuilder()\n    product = Director().construct(builder)\n    print(product)\n    print(builder.parts)\n",
+    "answers": {
+      "B1": "Builder",
+      "B2": "self.parts.append(\"CPU i5\")",
+      "B3": "self.parts.append(\"RAM 16GB\")",
+      "B4": "self.parts.copy()",
+      "B5": "builder.first()",
+      "B6": "builder.build()"
+    },
+    "expected": "['CPU i5', 'RAM 16GB']\n[]\n",
+    "hint": "Nếu result trỏ cùng list với self.parts rồi clear, sản phẩm trả về sẽ mất dữ liệu."
+  },
+  {
+    "id": "05_adapter/01",
+    "group": "05_adapter",
+    "title": "Máy in cũ",
+    "goal": "Client chỉ dùng Printer; Adapter chuyển lời gọi sang OldPrinter.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Printer(ABC):\n    @abstractmethod\n    def print_document(self, text: str) -> str:\n        raise NotImplementedError\n\nclass OldPrinter:\n    def old_print(self, text: str) -> str:\n        return \"LEGACY: \" + text\n\nclass PrinterAdapter(<<<B1>>>):\n    def __init__(self, legacy: OldPrinter) -> None:\n        <<<B2>>>\n\n    def print_document(self, text: str) -> str:\n        return <<<B3>>>\n\ndef client(printer: Printer) -> str:\n    return <<<B4>>>\n\nif __name__ == \"__main__\":\n    print(client(PrinterAdapter(OldPrinter())))\n",
+    "answers": {
+      "B1": "Printer",
+      "B2": "self.legacy = legacy",
+      "B3": "self.legacy.old_print(text)",
+      "B4": "printer.print_document(\"hello\")"
+    },
+    "expected": "LEGACY: hello\n",
+    "hint": "Giữ đối tượng cũ bên trong Adapter. Không sửa OldPrinter."
+  },
+  {
+    "id": "05_adapter/02",
+    "group": "05_adapter",
+    "title": "Fahrenheit sang Celsius",
+    "goal": "Thiết bị cũ trả Fahrenheit, hợp đồng mới yêu cầu Celsius.",
+    "template": "from abc import ABC, abstractmethod\n\nclass CelsiusSensor(ABC):\n    @abstractmethod\n    def read(self) -> float:\n        raise NotImplementedError\n\nclass FahrenheitSensor:\n    def read_fahrenheit(self) -> float:\n        return 77.0\n\nclass SensorAdapter(<<<B1>>>):\n    def __init__(self, sensor: FahrenheitSensor) -> None:\n        <<<B2>>>\n\n    def read(self) -> float:\n        value = <<<B3>>>\n        return <<<B4>>>\n\nif __name__ == \"__main__\":\n    sensor: CelsiusSensor = SensorAdapter(FahrenheitSensor())\n    print(sensor.read())\n",
+    "answers": {
+      "B1": "CelsiusSensor",
+      "B2": "self.sensor = sensor",
+      "B3": "self.sensor.read_fahrenheit()",
+      "B4": "(value - 32) * 5 / 9"
+    },
+    "expected": "25.0\n",
+    "hint": "C = (F - 32) × 5 / 9. Hợp đồng bao gồm cả đơn vị trả về."
+  },
+  {
+    "id": "05_adapter/03",
+    "group": "05_adapter",
+    "title": "Dictionary sang chuỗi",
+    "goal": "Bộ cũ trả dictionary, client cần chuỗi tên báo cáo.",
+    "template": "from abc import ABC, abstractmethod\n\nclass ReportView(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass LegacyReport:\n    def dump(self) -> dict[str, str]:\n        return {\"title\": \"Weekly report\"}\n\nclass ReportAdapter(<<<B1>>>):\n    def __init__(self, legacy: LegacyReport) -> None:\n        <<<B2>>>\n\n    def render(self) -> str:\n        data = <<<B3>>>\n        return <<<B4>>>\n\nif __name__ == \"__main__\":\n    report: ReportView = ReportAdapter(LegacyReport())\n    print(report.render())\n",
+    "answers": {
+      "B1": "ReportView",
+      "B2": "self.legacy = legacy",
+      "B3": "self.legacy.dump()",
+      "B4": "data[\"title\"]"
+    },
+    "expected": "Weekly report\n",
+    "hint": "Adapter đổi cấu trúc kết quả chứ không chỉ tên method."
+  },
+  {
+    "id": "06_decorator/01",
+    "group": "06_decorator",
+    "title": "Cà phê thêm sữa và đường",
+    "goal": "Bọc đối tượng qua nhiều lớp, giữ cùng hợp đồng Component và đúng thứ tự gọi.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Drink(ABC):\n    @abstractmethod\n    def cost(self) -> int:\n        raise NotImplementedError\n\nclass Coffee(Drink):\n    def cost(self) -> int:\n        return 10\n\nclass DrinkDecorator(<<<B1>>>):\n    def __init__(self, inner: Drink) -> None:\n        <<<B2>>>\n\n    def cost(self) -> int:\n        return <<<B3>>>\n\nclass Milk(DrinkDecorator):\n    def cost(self) -> int:\n        return <<<B4>>>\n\nclass Sugar(DrinkDecorator):\n    def cost(self) -> int:\n        return <<<B5>>>\n\nif __name__ == \"__main__\":\n    item: Drink = <<<B6>>>\n    print(item.cost())\n",
+    "answers": {
+      "B1": "Drink",
+      "B2": "self.inner = inner",
+      "B3": "self.inner.cost()",
+      "B4": "super().cost() + 5",
+      "B5": "super().cost() + 2",
+      "B6": "Sugar(Milk(Coffee()))"
+    },
+    "expected": "17\n",
+    "hint": "Đây là object Decorator của GoF, khác cú pháp @decorator trong Python."
+  },
+  {
+    "id": "06_decorator/02",
+    "group": "06_decorator",
+    "title": "Chữ hoa và dấu ngoặc",
+    "goal": "Bọc đối tượng qua nhiều lớp, giữ cùng hợp đồng Component và đúng thứ tự gọi.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Text(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass PlainText(Text):\n    def render(self) -> str:\n        return \"hello\"\n\nclass TextDecorator(<<<B1>>>):\n    def __init__(self, inner: Text) -> None:\n        <<<B2>>>\n\n    def render(self) -> str:\n        return <<<B3>>>\n\nclass Uppercase(TextDecorator):\n    def render(self) -> str:\n        return <<<B4>>>\n\nclass Brackets(TextDecorator):\n    def render(self) -> str:\n        return <<<B5>>>\n\nif __name__ == \"__main__\":\n    item: Text = <<<B6>>>\n    print(item.render())\n",
+    "answers": {
+      "B1": "Text",
+      "B2": "self.inner = inner",
+      "B3": "self.inner.render()",
+      "B4": "super().render().upper()",
+      "B5": "\"[\" + super().render() + \"]\"",
+      "B6": "Brackets(Uppercase(PlainText()))"
+    },
+    "expected": "[HELLO]\n",
+    "hint": "Đây là object Decorator của GoF, khác cú pháp @decorator trong Python."
+  },
+  {
+    "id": "06_decorator/03",
+    "group": "06_decorator",
+    "title": "Thêm nhãn và chân trang",
+    "goal": "Bọc đối tượng qua nhiều lớp, giữ cùng hợp đồng Component và đúng thứ tự gọi.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Message(ABC):\n    @abstractmethod\n    def render(self) -> str:\n        raise NotImplementedError\n\nclass PlainMessage(Message):\n    def render(self) -> str:\n        return \"ready\"\n\nclass MessageDecorator(<<<B1>>>):\n    def __init__(self, inner: Message) -> None:\n        <<<B2>>>\n\n    def render(self) -> str:\n        return <<<B3>>>\n\nclass Label(MessageDecorator):\n    def render(self) -> str:\n        return <<<B4>>>\n\nclass Footer(MessageDecorator):\n    def render(self) -> str:\n        return <<<B5>>>\n\nif __name__ == \"__main__\":\n    item: Message = <<<B6>>>\n    print(item.render())\n",
+    "answers": {
+      "B1": "Message",
+      "B2": "self.inner = inner",
+      "B3": "self.inner.render()",
+      "B4": "\"INFO: \" + super().render()",
+      "B5": "super().render() + \" | done\"",
+      "B6": "Footer(Label(PlainMessage()))"
+    },
+    "expected": "INFO: ready | done\n",
+    "hint": "Đây là object Decorator của GoF, khác cú pháp @decorator trong Python."
+  },
+  {
+    "id": "07_facade/01",
+    "group": "07_facade",
+    "title": "Bật rạp phim",
+    "goal": "Điền lối vào đơn giản điều phối ba subsystem. Các method chỉ trả chuỗi giả lập.",
+    "template": "class Projector:\n    def on(self) -> str:\n        return \"Projector on\"\n\nclass Audio:\n    def prepare(self) -> str:\n        return \"Volume ready\"\n\nclass Player:\n    def play(self) -> str:\n        return \"Movie playing\"\n\nclass HomeTheater:\n    def __init__(self) -> None:\n        self.first = <<<B1>>>\n        self.second = <<<B2>>>\n        self.third = <<<B3>>>\n\n    def watch(self) -> str:\n        steps = [\n            <<<B4>>>,\n            self.second.prepare(),\n            <<<B5>>>,\n        ]\n        return \" -> \".join(steps)\n\nif __name__ == \"__main__\":\n    facade = HomeTheater()\n    print(<<<B6>>>)\n",
+    "answers": {
+      "B1": "Projector()",
+      "B2": "Audio()",
+      "B3": "Player()",
+      "B4": "self.first.on()",
+      "B5": "self.third.play()",
+      "B6": "facade.watch()"
+    },
+    "expected": "Projector on -> Volume ready -> Movie playing\n",
+    "hint": "Facade điều phối nhiều subsystem, không đòi chúng có chung interface."
+  },
+  {
+    "id": "07_facade/02",
+    "group": "07_facade",
+    "title": "Đặt đơn hàng giả lập",
+    "goal": "Điền lối vào đơn giản điều phối ba subsystem. Các method chỉ trả chuỗi giả lập.",
+    "template": "class Stock:\n    def check(self) -> str:\n        return \"Stock checked\"\n\nclass Payment:\n    def charge(self) -> str:\n        return \"Payment recorded\"\n\nclass Shipping:\n    def ship(self) -> str:\n        return \"Parcel created\"\n\nclass CheckoutFacade:\n    def __init__(self) -> None:\n        self.first = <<<B1>>>\n        self.second = <<<B2>>>\n        self.third = <<<B3>>>\n\n    def checkout(self) -> str:\n        steps = [\n            <<<B4>>>,\n            self.second.charge(),\n            <<<B5>>>,\n        ]\n        return \" -> \".join(steps)\n\nif __name__ == \"__main__\":\n    facade = CheckoutFacade()\n    print(<<<B6>>>)\n",
+    "answers": {
+      "B1": "Stock()",
+      "B2": "Payment()",
+      "B3": "Shipping()",
+      "B4": "self.first.check()",
+      "B5": "self.third.ship()",
+      "B6": "facade.checkout()"
+    },
+    "expected": "Stock checked -> Payment recorded -> Parcel created\n",
+    "hint": "Facade điều phối nhiều subsystem, không đòi chúng có chung interface."
+  },
+  {
+    "id": "07_facade/03",
+    "group": "07_facade",
+    "title": "Xuất tài liệu giả lập",
+    "goal": "Điền lối vào đơn giản điều phối ba subsystem. Các method chỉ trả chuỗi giả lập.",
+    "template": "class Loader:\n    def load(self) -> str:\n        return \"Loaded\"\n\nclass Renderer:\n    def render(self) -> str:\n        return \"Rendered\"\n\nclass Saver:\n    def save(self) -> str:\n        return \"Saved\"\n\nclass ExportFacade:\n    def __init__(self) -> None:\n        self.first = <<<B1>>>\n        self.second = <<<B2>>>\n        self.third = <<<B3>>>\n\n    def export(self) -> str:\n        steps = [\n            <<<B4>>>,\n            self.second.render(),\n            <<<B5>>>,\n        ]\n        return \" -> \".join(steps)\n\nif __name__ == \"__main__\":\n    facade = ExportFacade()\n    print(<<<B6>>>)\n",
+    "answers": {
+      "B1": "Loader()",
+      "B2": "Renderer()",
+      "B3": "Saver()",
+      "B4": "self.first.load()",
+      "B5": "self.third.save()",
+      "B6": "facade.export()"
+    },
+    "expected": "Loaded -> Rendered -> Saved\n",
+    "hint": "Facade điều phối nhiều subsystem, không đòi chúng có chung interface."
+  },
+  {
+    "id": "08_observer/01",
+    "group": "08_observer",
+    "title": "Kênh tin",
+    "goal": "Hoàn thiện đăng ký, hủy và thông báo. Observer B không nhận lần cuối.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Observer(ABC):\n    @abstractmethod\n    def update(self, value: str) -> None:\n        raise NotImplementedError\n\nclass Subscriber(<<<B1>>>):\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def update(self, value: str) -> None:\n        print(f\"{self.name}: {value}\")\n\nclass NewsAgency:\n    def __init__(self) -> None:\n        self.observers: list[Observer] = []\n\n    def subscribe(self, observer: Observer) -> None:\n        if observer not in self.observers:\n            <<<B2>>>\n\n    def unsubscribe(self, observer: Observer) -> None:\n        if observer in self.observers:\n            <<<B3>>>\n\n    def publish(self, value: str) -> None:\n        for observer in <<<B4>>>:\n            <<<B5>>>\n\nif __name__ == \"__main__\":\n    subject = NewsAgency()\n    first = Subscriber(\"A\")\n    second = Subscriber(\"B\")\n    subject.subscribe(first)\n    subject.subscribe(second)\n    subject.publish(\"Release\")\n    subject.unsubscribe(second)\n    subject.publish(\"Patch\")\n",
+    "answers": {
+      "B1": "Observer",
+      "B2": "self.observers.append(observer)",
+      "B3": "self.observers.remove(observer)",
+      "B4": "tuple(self.observers)",
+      "B5": "observer.update(value)"
+    },
+    "expected": "A: Release\nB: Release\nA: Patch\n",
+    "hint": "Duyệt bản chụp danh sách để callback không làm hỏng vòng lặp khi đổi đăng ký."
+  },
+  {
+    "id": "08_observer/02",
+    "group": "08_observer",
+    "title": "Trạm thời tiết",
+    "goal": "Hoàn thiện đăng ký, hủy và thông báo. Observer B không nhận lần cuối.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Observer(ABC):\n    @abstractmethod\n    def update(self, value: str) -> None:\n        raise NotImplementedError\n\nclass Display(<<<B1>>>):\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def update(self, value: str) -> None:\n        print(f\"{self.name}: {value}\")\n\nclass WeatherStation:\n    def __init__(self) -> None:\n        self.observers: list[Observer] = []\n\n    def subscribe(self, observer: Observer) -> None:\n        if observer not in self.observers:\n            <<<B2>>>\n\n    def unsubscribe(self, observer: Observer) -> None:\n        if observer in self.observers:\n            <<<B3>>>\n\n    def publish(self, value: str) -> None:\n        for observer in <<<B4>>>:\n            <<<B5>>>\n\nif __name__ == \"__main__\":\n    subject = WeatherStation()\n    first = Display(\"A\")\n    second = Display(\"B\")\n    subject.subscribe(first)\n    subject.subscribe(second)\n    subject.publish(\"30C\")\n    subject.unsubscribe(second)\n    subject.publish(\"28C\")\n",
+    "answers": {
+      "B1": "Observer",
+      "B2": "self.observers.append(observer)",
+      "B3": "self.observers.remove(observer)",
+      "B4": "tuple(self.observers)",
+      "B5": "observer.update(value)"
+    },
+    "expected": "A: 30C\nB: 30C\nA: 28C\n",
+    "hint": "Duyệt bản chụp danh sách để callback không làm hỏng vòng lặp khi đổi đăng ký."
+  },
+  {
+    "id": "08_observer/03",
+    "group": "08_observer",
+    "title": "Theo dõi giá",
+    "goal": "Hoàn thiện đăng ký, hủy và thông báo. Observer B không nhận lần cuối.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Observer(ABC):\n    @abstractmethod\n    def update(self, value: str) -> None:\n        raise NotImplementedError\n\nclass PriceWatcher(<<<B1>>>):\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def update(self, value: str) -> None:\n        print(f\"{self.name}: {value}\")\n\nclass ProductPrice:\n    def __init__(self) -> None:\n        self.observers: list[Observer] = []\n\n    def subscribe(self, observer: Observer) -> None:\n        if observer not in self.observers:\n            <<<B2>>>\n\n    def unsubscribe(self, observer: Observer) -> None:\n        if observer in self.observers:\n            <<<B3>>>\n\n    def publish(self, value: str) -> None:\n        for observer in <<<B4>>>:\n            <<<B5>>>\n\nif __name__ == \"__main__\":\n    subject = ProductPrice()\n    first = PriceWatcher(\"A\")\n    second = PriceWatcher(\"B\")\n    subject.subscribe(first)\n    subject.subscribe(second)\n    subject.publish(\"100\")\n    subject.unsubscribe(second)\n    subject.publish(\"90\")\n",
+    "answers": {
+      "B1": "Observer",
+      "B2": "self.observers.append(observer)",
+      "B3": "self.observers.remove(observer)",
+      "B4": "tuple(self.observers)",
+      "B5": "observer.update(value)"
+    },
+    "expected": "A: 100\nB: 100\nA: 90\n",
+    "hint": "Duyệt bản chụp danh sách để callback không làm hỏng vòng lặp khi đổi đăng ký."
+  },
+  {
+    "id": "09_state/01",
+    "group": "09_state",
+    "title": "Tài liệu nháp và công bố",
+    "goal": "Cùng sự kiện advance nhưng hành vi tùy trạng thái; Context không dùng if theo nhãn.",
+    "template": "from abc import ABC, abstractmethod\n\nclass State(ABC):\n    label: str\n\n    @abstractmethod\n    def advance(self, context: \"Document\") -> None:\n        raise NotImplementedError\n\nclass Draft(State):\n    label = \"Draft\"\n\n    def advance(self, context: \"Document\") -> None:\n        <<<B1>>>\n\nclass Published(<<<B2>>>):\n    label = \"Published\"\n\n    def advance(self, context: \"Document\") -> None:\n        <<<B3>>>\n\nclass Document:\n    def __init__(self) -> None:\n        self.state: State = <<<B4>>>\n\n    def advance(self) -> None:\n        <<<B5>>>\n\n    @property\n    def status(self) -> str:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = Document()\n    print(context.status)\n    context.advance()\n    print(context.status)\n    context.advance()\n    print(context.status)\n",
+    "answers": {
+      "B1": "context.state = Published()",
+      "B2": "State",
+      "B3": "context.state = Draft()",
+      "B4": "Draft()",
+      "B5": "self.state.advance(self)",
+      "B6": "self.state.label"
+    },
+    "expected": "Draft\nPublished\nDraft\n",
+    "hint": "State có thể chuyển trạng thái của Context; Strategy thường được client chọn để đổi thuật toán."
+  },
+  {
+    "id": "09_state/02",
+    "group": "09_state",
+    "title": "Cửa khóa và mở",
+    "goal": "Cùng sự kiện advance nhưng hành vi tùy trạng thái; Context không dùng if theo nhãn.",
+    "template": "from abc import ABC, abstractmethod\n\nclass State(ABC):\n    label: str\n\n    @abstractmethod\n    def advance(self, context: \"Door\") -> None:\n        raise NotImplementedError\n\nclass Locked(State):\n    label = \"Locked\"\n\n    def advance(self, context: \"Door\") -> None:\n        <<<B1>>>\n\nclass Unlocked(<<<B2>>>):\n    label = \"Unlocked\"\n\n    def advance(self, context: \"Door\") -> None:\n        <<<B3>>>\n\nclass Door:\n    def __init__(self) -> None:\n        self.state: State = <<<B4>>>\n\n    def advance(self) -> None:\n        <<<B5>>>\n\n    @property\n    def status(self) -> str:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = Door()\n    print(context.status)\n    context.advance()\n    print(context.status)\n    context.advance()\n    print(context.status)\n",
+    "answers": {
+      "B1": "context.state = Unlocked()",
+      "B2": "State",
+      "B3": "context.state = Locked()",
+      "B4": "Locked()",
+      "B5": "self.state.advance(self)",
+      "B6": "self.state.label"
+    },
+    "expected": "Locked\nUnlocked\nLocked\n",
+    "hint": "State có thể chuyển trạng thái của Context; Strategy thường được client chọn để đổi thuật toán."
+  },
+  {
+    "id": "09_state/03",
+    "group": "09_state",
+    "title": "Tác vụ chờ và đang chạy",
+    "goal": "Cùng sự kiện advance nhưng hành vi tùy trạng thái; Context không dùng if theo nhãn.",
+    "template": "from abc import ABC, abstractmethod\n\nclass State(ABC):\n    label: str\n\n    @abstractmethod\n    def advance(self, context: \"Job\") -> None:\n        raise NotImplementedError\n\nclass Idle(State):\n    label = \"Idle\"\n\n    def advance(self, context: \"Job\") -> None:\n        <<<B1>>>\n\nclass Running(<<<B2>>>):\n    label = \"Running\"\n\n    def advance(self, context: \"Job\") -> None:\n        <<<B3>>>\n\nclass Job:\n    def __init__(self) -> None:\n        self.state: State = <<<B4>>>\n\n    def advance(self) -> None:\n        <<<B5>>>\n\n    @property\n    def status(self) -> str:\n        return <<<B6>>>\n\nif __name__ == \"__main__\":\n    context = Job()\n    print(context.status)\n    context.advance()\n    print(context.status)\n    context.advance()\n    print(context.status)\n",
+    "answers": {
+      "B1": "context.state = Running()",
+      "B2": "State",
+      "B3": "context.state = Idle()",
+      "B4": "Idle()",
+      "B5": "self.state.advance(self)",
+      "B6": "self.state.label"
+    },
+    "expected": "Idle\nRunning\nIdle\n",
+    "hint": "State có thể chuyển trạng thái của Context; Strategy thường được client chọn để đổi thuật toán."
+  },
+  {
+    "id": "10_command/01",
+    "group": "10_command",
+    "title": "Sửa văn bản rồi undo",
+    "goal": "Đóng gói yêu cầu và khôi phục giá trị trước đó; Invoker không tự sửa Receiver.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Command(ABC):\n    @abstractmethod\n    def execute(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def undo(self) -> None:\n        raise NotImplementedError\n\nclass TextBuffer:\n    def __init__(self) -> None:\n        self.value: str = \"hello\"\n\n    def set_value(self, value: str) -> None:\n        self.value = value\n\nclass ReplaceText(<<<B1>>>):\n    def __init__(self, receiver: TextBuffer, value: str) -> None:\n        self.receiver = receiver\n        self.value = value\n        self.before: str | None = None\n\n    def execute(self) -> None:\n        <<<B2>>>\n        <<<B3>>>\n\n    def undo(self) -> None:\n        if self.before is not None:\n            <<<B4>>>\n\nclass Invoker:\n    def __init__(self) -> None:\n        self.history: list[Command] = []\n\n    def run(self, command: Command) -> None:\n        <<<B5>>>\n        self.history.append(command)\n\n    def undo_last(self) -> None:\n        if self.history:\n            <<<B6>>>\n\nif __name__ == \"__main__\":\n    receiver = TextBuffer()\n    invoker = Invoker()\n    invoker.run(ReplaceText(receiver, \"world\"))\n    print(receiver.value)\n    invoker.undo_last()\n    print(receiver.value)\n",
+    "answers": {
+      "B1": "Command",
+      "B2": "self.before = self.receiver.value",
+      "B3": "self.receiver.set_value(self.value)",
+      "B4": "self.receiver.set_value(self.before)",
+      "B5": "command.execute()",
+      "B6": "self.history.pop().undo()"
+    },
+    "expected": "world\nhello\n",
+    "hint": "Lưu trạng thái trước trong execute. Không dùng if self.before vì giá trị cũ có thể là 0 hoặc False."
+  },
+  {
+    "id": "10_command/02",
+    "group": "10_command",
+    "title": "Đổi bộ đếm rồi undo",
+    "goal": "Đóng gói yêu cầu và khôi phục giá trị trước đó; Invoker không tự sửa Receiver.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Command(ABC):\n    @abstractmethod\n    def execute(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def undo(self) -> None:\n        raise NotImplementedError\n\nclass Counter:\n    def __init__(self) -> None:\n        self.value: int = 10\n\n    def set_value(self, value: int) -> None:\n        self.value = value\n\nclass SetCounter(<<<B1>>>):\n    def __init__(self, receiver: Counter, value: int) -> None:\n        self.receiver = receiver\n        self.value = value\n        self.before: int | None = None\n\n    def execute(self) -> None:\n        <<<B2>>>\n        <<<B3>>>\n\n    def undo(self) -> None:\n        if self.before is not None:\n            <<<B4>>>\n\nclass Invoker:\n    def __init__(self) -> None:\n        self.history: list[Command] = []\n\n    def run(self, command: Command) -> None:\n        <<<B5>>>\n        self.history.append(command)\n\n    def undo_last(self) -> None:\n        if self.history:\n            <<<B6>>>\n\nif __name__ == \"__main__\":\n    receiver = Counter()\n    invoker = Invoker()\n    invoker.run(SetCounter(receiver, 25))\n    print(receiver.value)\n    invoker.undo_last()\n    print(receiver.value)\n",
+    "answers": {
+      "B1": "Command",
+      "B2": "self.before = self.receiver.value",
+      "B3": "self.receiver.set_value(self.value)",
+      "B4": "self.receiver.set_value(self.before)",
+      "B5": "command.execute()",
+      "B6": "self.history.pop().undo()"
+    },
+    "expected": "25\n10\n",
+    "hint": "Lưu trạng thái trước trong execute. Không dùng if self.before vì giá trị cũ có thể là 0 hoặc False."
+  },
+  {
+    "id": "10_command/03",
+    "group": "10_command",
+    "title": "Bật đèn giả lập rồi undo",
+    "goal": "Đóng gói yêu cầu và khôi phục giá trị trước đó; Invoker không tự sửa Receiver.",
+    "template": "from abc import ABC, abstractmethod\n\nclass Command(ABC):\n    @abstractmethod\n    def execute(self) -> None:\n        raise NotImplementedError\n\n    @abstractmethod\n    def undo(self) -> None:\n        raise NotImplementedError\n\nclass Light:\n    def __init__(self) -> None:\n        self.value: bool = False\n\n    def set_value(self, value: bool) -> None:\n        self.value = value\n\nclass SetLight(<<<B1>>>):\n    def __init__(self, receiver: Light, value: bool) -> None:\n        self.receiver = receiver\n        self.value = value\n        self.before: bool | None = None\n\n    def execute(self) -> None:\n        <<<B2>>>\n        <<<B3>>>\n\n    def undo(self) -> None:\n        if self.before is not None:\n            <<<B4>>>\n\nclass Invoker:\n    def __init__(self) -> None:\n        self.history: list[Command] = []\n\n    def run(self, command: Command) -> None:\n        <<<B5>>>\n        self.history.append(command)\n\n    def undo_last(self) -> None:\n        if self.history:\n            <<<B6>>>\n\nif __name__ == \"__main__\":\n    receiver = Light()\n    invoker = Invoker()\n    invoker.run(SetLight(receiver, True))\n    print(receiver.value)\n    invoker.undo_last()\n    print(receiver.value)\n",
+    "answers": {
+      "B1": "Command",
+      "B2": "self.before = self.receiver.value",
+      "B3": "self.receiver.set_value(self.value)",
+      "B4": "self.receiver.set_value(self.before)",
+      "B5": "command.execute()",
+      "B6": "self.history.pop().undo()"
+    },
+    "expected": "True\nFalse\n",
+    "hint": "Lưu trạng thái trước trong execute. Không dùng if self.before vì giá trị cũ có thể là 0 hoặc False."
+  }
+]
